@@ -17,7 +17,7 @@ To install a new docset and make it available to fennel-ls, download the `.lua`
 file for your library and place it in `~/.local/share/fennel-ls/docsets/`.
 
 > You can find a list of the available docsets on the [Fennel
-> wiki](http://wiki.fennel-lang.org/LanguageServer).
+> wiki](https://dev.fennel-lang.org/wiki/LanguageServer).
 
 Next, you have to tell fennel-ls to load this library by adding it to the
 `flsproject.fnl` file at the root of your project.
@@ -115,7 +115,7 @@ script and then serializing it using the `fennel.view` function.
 
 Finally, to be usable by fennel-ls the table needs to be compiled to Lua and
 installed in the docsets directory. Consider publishing them over HTTP
-and adding them to [the wiki](http://wiki.fennel-lang.org/LanguageServer)
+and adding them to [the wiki](https://dev.fennel-lang.org/wiki/LanguageServer)
 if they are likely to be useful to other Fennel developers.
 
 ```sh
@@ -124,5 +124,5 @@ cp library-docset.lua $HOME/.local/share/fennel-ls/docsets/
 ```
 
 Refer to the
-[fennel-ls-docsets](http://git.sr.ht/~technomancy/fennel-ls-docsets) repository
+[fennel-ls-docsets](https://git.sr.ht/~technomancy/fennel-ls-docsets) repository
 for an example of how to script these steps.

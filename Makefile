@@ -62,7 +62,7 @@ docs/lints.md: src/fennel-ls/lint.fnl
 
 docs-love2d:
 	@echo "This has moved to a separate source. Please see the wiki:"
-	@echo "https://wiki.fennel-lang.org/LanguageServer"
+	@echo "https://dev.fennel-lang.org/wiki/LanguageServer"
 	@exit 1
 
 build/fennel-ls.1: docs/manual.md

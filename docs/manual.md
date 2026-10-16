@@ -29,7 +29,7 @@ fennel-ls can be used with no configuration beyond connecting it to your text
 editor, but if you are using external libraries you will need to add them to
 the configuration to get completions, documentation, and correct diagnostics.
 
-If a [docset is available](http://wiki.fennel-lang.org/LanguageServer) for the
+If a [docset is available](https://dev.fennel-lang.org/wiki/LanguageServer) for the
 library you are using:
 
 - download it and place it in `~/.local/share/fennel-ls/docsets/`
@@ -105,7 +105,7 @@ to indicate where the project root is located.
   will be loaded from `~/.local/share/fennel-ls/docsets/`.
 
   The available docsets are listed on the [Fennel
-  wiki](http://wiki.fennel-lang.org/LanguageServer).
+  wiki](https://dev.fennel-lang.org/wiki/LanguageServer).
 
   See the full [docsets documentation](docsets.md) for more information on how
   to find, install, or create docsets.

@@ -73,7 +73,7 @@ Handles grabbing the documentation from sources other than fennel code;
       _ {:status :not-found
          :msg (string.format "Could not find docset for library %s at %s\nSee %s"
                              name path
-                             "https://wiki.fennel-lang.org/LanguageServer")})))
+                             "https://dev.fennel-lang.org/wiki/LanguageServer")})))
 
 (λ get-library [name]
    (when (not (. libraries name))

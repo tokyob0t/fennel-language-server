@@ -10,7 +10,10 @@ Provides intelligent editing features for fennel files.
 * [Writing your own lint](docs/linting.md)
 
 For information about installing documentation data for 3rd-party libraries
-like love2d or tic80 [see the wiki](https://wiki.fennel-lang.org/LanguageServer).
+like love2d or tic80 [see the wiki](https://dev.fennel-lang.org/wiki/LanguageServer).
+
+You can also [create your own docsets](docs/docsets.md) for libraries and
+frameworks that don't already have one published.
 
 ## License
 fennel-ls is licensed under the MIT license. See LICENSE for more info.
