@@ -207,8 +207,7 @@ Every time the client sends a message, it gets handled by a function in the corr
       (analyzer.find-nearest-definition server file symbol symbol.bytestart)
       ;; TODO we are assuming that every reference is in the same file
       {:referenced-by x1_ : file :binding x2_}
-      (let [range (message.multisym->range server file symbol 1)]
-        {: range})
+      (message.multisym->range server file symbol 1)
       (catch _ nil))))
 
 (fn pos<= [pos-1 pos-2]

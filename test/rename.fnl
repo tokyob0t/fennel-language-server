@@ -16,25 +16,25 @@
   (let [{: client : uri : cursor} (create-client "(let [old-name| 100] old-name)")
         [{: result}] (client:prepare-rename uri cursor)]
     (faith.is result "prepareRename should return a result for local binding")
-    (faith.is result.range "result should have a range field"))
+    (faith.is result.start "result should have a start field"))
 
   ;; Test prepareRename on the reference
   (let [{: client : uri : cursor} (create-client "(let [old-name 100] old-|name)")
         [{: result}] (client:prepare-rename uri cursor)]
     (faith.is result "prepareRename should return a result for reference")
-    (faith.is result.range "result should have a range field"))
+    (faith.is result.start "result should have a start field"))
 
   ;; Test prepareRename on function parameters
   (let [{: client : uri : cursor} (create-client "(λ [foo|] (print foo))")
         [{: result}] (client:prepare-rename uri cursor)]
     (faith.is result "prepareRename should return a result for function parameter")
-    (faith.is result.range "result should have a range field"))
+    (faith.is result.start "result should have a start field"))
 
   ;; Test prepareRename on var binding
   (let [{: client : uri : cursor} (create-client "(var x| 10)")
         [{: result}] (client:prepare-rename uri cursor)]
     (faith.is result "prepareRename should return a result for var binding")
-    (faith.is result.range "result should have a range field"))
+    (faith.is result.start "result should have a start field"))
 
   ;; Test that prepareRename returns null for invalid locations
   (let [{: client : uri : cursor} (create-client "(let [old-name 10|0] old-name)")
