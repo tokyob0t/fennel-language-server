@@ -144,10 +144,92 @@ we support completionItem/resolve."
             (do (tset seen identifier true)
                 (add-completion! identifier {} :Variable))))))
 
-    (when symbol
-      (if (. file.definitions symbol)
-          (binding-completions)
-          (expression-completions)))
+    (fn destructure-source []
+      "When the cursor sits in the key position of a map destructuring pattern,
+       as in `(local {: |} (require :mod))`, return the ast of the value being
+       destructured so its fields can be completed. `import-macros` names a
+       module instead of evaluating a value, so it returns `{: module-name}`."
+      (let [pattern (. parents 1)
+            container (. parents 2)
+            enclosing (. parents 3)
+            ;; `[...]` binds positionally, so it has no keys to complete
+            map-pattern? (and (fennel.table? pattern)
+                              (not (fennel.sequence? pattern)))
+            ;; the `|` cursor marker gets compiled as a symbol of its own
+            marker? (= "|" (tostring symbol))
+            ;; a symbol in value position is a binding, not a key
+            binding-position? (and map-pattern?
+                                   (not marker?)
+                                   (accumulate [?found false _ v (pairs pattern) &until ?found]
+                                     (rawequal v symbol)))]
+        (when (and map-pattern? (not binding-position?))
+          (if (and (fennel.list? container)
+                   (= :local (tostring (. container 1)))
+                   (rawequal pattern (. container 2)))
+              (. container 3)
+              (and (fennel.table? container)
+                   (fennel.list? enclosing)
+                   (= :let (tostring (. enclosing 1))))
+              (accumulate [source nil i child (ipairs container) &until source]
+                (when (and (rawequal child pattern) (= 1 (% i 2)))
+                  (. container (+ i 1))))
+              ;; `(import-macros {: |} :mod)` names a module, and macro modules
+              ;; live on the macro path instead of being evaluated as a value
+              (and (fennel.list? container)
+                   (= :import-macros (tostring (. container 1)))
+                   (rawequal pattern (. container 2))
+                   (= :string (type (. container 3))))
+              {:module-name (. container 3)}))))
+
+    (fn destructure-definition [source]
+      "Resolve the destructured value to a definition whose fields can be listed."
+      (if (and (= :table (type source)) source.module-name)
+          (case (files.get-by-module server source.module-name true)
+            newfile (do
+                      (compiler.compile server newfile)
+                      (analyzer.search server newfile
+                                       (. newfile.ast (length newfile.ast))
+                                       {} {})))
+          (analyzer.search server file source {} {})))
+
+    (fn destructure-key-completions [source]
+      "Complete the exported fields of `source` as destructuring keys. The
+       completion inserts the `:key key` shorthand pair, because a bare `:key`
+       is not a valid pattern."
+      (case (destructure-definition source)
+        definition
+        (do
+          ;; replace any partially typed key, including its leading colon
+          (var start byte)
+          (while (and (> start 1)
+                      (: (file.text:sub (- start 1) (- start 1)) :match "^[%w%-_%.]$"))
+            (set start (- start 1)))
+          ;; `{: |` and `{:|` are both common: eat the space before the colon
+          (var look (- start 1))
+          (while (and (> look 0) (: (file.text:sub look look) :match "^%s$"))
+            (set look (- look 1)))
+          (when (and (> look 0) (= ":" (file.text:sub look look)))
+            (set start look))
+          (let [edit-range {:start (utils.byte->position file.text start server.position-encoding)
+                            :end position}]
+            (each [field def (navigate.iter-fields server definition)]
+              (when (utils.valid-sym-field? field)
+                (let [name (tostring field)
+                      insert (.. ":" name " " name)
+                      item (format.completion-item-format server name def edit-range :Field)]
+                  (set item.insertText insert)
+                  ;; the shared itemDefaults.editRange can't describe this
+                  ;; edit: it starts before the partially typed key
+                  (set item.textEdit {:newText insert :range edit-range})
+                  (table.insert results item))))))
+        _ nil))
+
+    (case (destructure-source)
+      source (destructure-key-completions source)
+      _ (when symbol
+          (if (. file.definitions symbol)
+              (binding-completions)
+              (expression-completions))))
 
     (if server.client-capable-of-good-completions?
       {:itemDefaults {:editRange (if server.client-capable-of-insert-replace-completions?

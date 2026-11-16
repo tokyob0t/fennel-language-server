@@ -9,6 +9,8 @@
 * New lint `operator-values` for detecting multivals where they aren't supported
 
 ### Features
+* Completion of destructuring keys: `(local {: |} (require :mod))` suggests
+  the fields exported by `mod`, including macro modules named by `import-macros`
 * Lua 5.5 documentation
 * Much more responsive:
   * Linting is now lower priority than other requests

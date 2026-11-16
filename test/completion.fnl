@@ -51,14 +51,15 @@
                          (and (= (type e.textEdit) :function) (e.textEdit c.textEdit)))))
           i)))))
 
-(fn check [file-contents expected unexpected ?bad-completions?]
+(fn check [file-contents expected unexpected ?bad-completions? ?config]
   (let [{: client : uri : cursor : text} (create-client file-contents (if (not ?bad-completions?)
                                                                           {:capabilities
                                                                            {:textDocument
                                                                             {:completion
                                                                              {:completionList
                                                                               {:itemDefaults
-                                                                               [:editRange :data]}}}}}))
+                                                                               [:editRange :data]}}}}})
+                                                                        ?config)
         [{:result ?result}] (client:completion uri
                               (or cursor
                                   (position-past-end-of-text text)))
@@ -253,6 +254,86 @@
     [:math])
   nil)
 
+(fn test-destructure-keys []
+  ;; complete the fields exported by the module being destructured
+  (check {:my-module.fnl "(fn main [] 1)
+                          (fn handle-one-message [] 2)
+                          {: main : handle-one-message}"
+          :main.fnl "(local {: |} (require :my-module))"}
+    [{:label "main" :kind kinds.Field :insertText ":main main"
+      :textEdit {:newText ":main main"
+                 :range {:start {:line 0 :character 8}
+                         :end   {:line 0 :character 10}}}}
+     {:label "handle-one-message" :kind kinds.Field}]
+    [:math])
+  ;; works when part of the key is already typed
+  (check {:my-module.fnl "(fn main [] 1) {: main}"
+          :main.fnl "(local {:ma|} (require :my-module))"}
+    [{:label "main" :insertText ":main main"
+      :textEdit {:newText ":main main"
+                 :range {:start {:line 0 :character 8}
+                         :end   {:line 0 :character 11}}}}]
+    [])
+  ;; works with no space after the colon
+  (check {:my-module.fnl "(fn main [] 1) {: main}"
+          :main.fnl "(local {:|} (require :my-module))"}
+    [{:label "main" :insertText ":main main"}]
+    [])
+  ;; works in let bindings
+  (check {:my-module.fnl "(fn main [] 1) {: main}"
+          :main.fnl "(let [{:|} (require :my-module)] nil)"}
+    [{:label "main" :insertText ":main main"}]
+    [])
+  ;; `import-macros` names a macro module, which lives on the macro path
+  (check {:macros.fnlm ";; fennel-ls: macro-file
+                        (fn my-macro [] nil)
+                        {: my-macro}"
+          :main.fnl "(import-macros {: |} :macros)"}
+    [{:label "my-macro" :kind kinds.Field :insertText ":my-macro my-macro"
+      :textEdit {:newText ":my-macro my-macro"
+                 :range {:start {:line 0 :character 16}
+                         :end   {:line 0 :character 18}}}}]
+    []
+    nil
+    {:macro-path "?.fnlm"})
+  ;; a partially typed macro key is replaced along with its colon
+  (check {:macros.fnlm ";; fennel-ls: macro-file
+                        (fn my-macro [] nil)
+                        {: my-macro}"
+          :main.fnl "(import-macros {:my-|} :macros)"}
+    [{:label "my-macro" :insertText ":my-macro my-macro"
+      :textEdit {:newText ":my-macro my-macro"
+                 :range {:start {:line 0 :character 16}
+                         :end   {:line 0 :character 20}}}}]
+    []
+    nil
+    {:macro-path "?.fnlm"})
+  ;; the macro binding itself is not a key
+  (check {:macros.fnlm ";; fennel-ls: macro-file
+                        (fn my-macro [] nil)
+                        {: my-macro}"
+          :main.fnl "(import-macros {: my-macro|} :macros)"}
+    []
+    [{:label "my-macro" :insertText ":my-macro my-macro"}]
+    nil
+    {:macro-path "?.fnlm"})
+  ;; the binding position is not the key position, so keys aren't offered
+  (check {:my-module.fnl "(fn main [] 1) {: main}"
+          :main.fnl "(local {: main|} (require :my-module))"}
+    []
+    [{:label "main" :insertText ":main main"}])
+  ;; vector patterns bind positionally, so they have no keys to complete
+  (check {:my-module.fnl "(fn main [] 1) {: main}"
+          :main.fnl "(local [m|] (require :my-module))"}
+    []
+    [{:label "main" :insertText ":main main"}])
+  ;; fn arguments are not `local`/`let` bindings, so no keys from the next arg
+  (check {:my-module.fnl "(fn main [] 1) {: main}"
+          :main.fnl "(fn f [{: |} other] other)"}
+    []
+    [{:label "main" :insertText ":main main"}])
+  nil)
+
 (fn test-no-completion []
   ;; comment
   (check "; ("
@@ -306,7 +387,6 @@
 ;; (it "suggests known fn keys when using the `:` special")
 ;; (it "suggests known keys when using the `.` special")
 ;; (it "does not suggest special forms for the \"call\" position when a list isn't actually a call, ie destructuring assignment")
-;; (it "suggests keys when typing out destructuring, as in `(local {: typinghere} (require :mod))`")
 ;; (it "only suggests tables for `ipairs` / begin work on type checking system")
 
 {: test-basic
@@ -316,6 +396,7 @@
  : test-docs
  : test-module
  : test-destructure
+ : test-destructure-keys
  : test-no-completion
  : test-compiler-env
  : test-sym-ending-in-delimiter}
