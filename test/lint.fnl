@@ -164,6 +164,23 @@ module.field)"}
   (check "(local m {}) (fn m.method []) (m.mehtod) m"
          [{:code :unknown-module-field :message "unknown field: m.mehtod"}]
          [{:code :unknown-module-field :message "unknown field: m.method"}])
+  ;; `set` and `tset` write fields the analyzer can't follow, so the field set
+  ;; of that table is open and the lint has to stay quiet about it
+  (check {:my-module.fnl "(local M {:a 1})
+                          (set M.b 2)
+                          (tset M :c 3)
+                          M"
+          :main.fnl "(local m (require :my-module))
+                     (print m.a m.b m.c)"}
+         []
+         [{:code :unknown-module-field}])
+  ;; ...but tables that are never assigned into are still checked
+  (check {:my-module.fnl "(local M {:a 1})
+                          M"
+          :main.fnl "(local m (require :my-module))
+                     (print m.typo)"}
+         [{:code :unknown-module-field :message "unknown field: m.typo"}]
+         [])
   nil)
 
 (fn test-unnecessary-method []

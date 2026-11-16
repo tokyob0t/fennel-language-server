@@ -126,7 +126,8 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
       ast (search-val server file ast stack opts)
       nil {:indeterminate true
            :module-field (and (= (length stack) 0)
-                              (= tbl file.module))})))
+                              (= tbl file.module)
+                              (not (?. file :mutable-tables tbl)))})))
 
 (λ search-list [server file call stack multival opts]
   (let [head (. call 1)]

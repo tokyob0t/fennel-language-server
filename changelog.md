@@ -1,5 +1,9 @@
 # Changelog
 
+### Bug Fixes
+* `unknown-module-field` no longer reports fields that are written into with
+  `set` or `tset`: those tables have an open field set and can't be checked
+
 ### Changes
 * Updated to fennel 1.6.1
 * Updated to dkjson 2.9
