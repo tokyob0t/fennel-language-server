@@ -41,6 +41,7 @@ for the feature backlog and the sync policy.
 * [Packaging](docs/packaging.md)
 * [Writing your own lint](docs/linting.md)
 * [Lint reference](docs/lints.md)
+* [Fork notes](docs/fork.md)
 
 For information about installing documentation data for 3rd-party libraries
 like love2d or tic80 [see the wiki](https://dev.fennel-lang.org/wiki/LanguageServer).
