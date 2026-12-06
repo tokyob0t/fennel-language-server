@@ -24,7 +24,7 @@ else
 endif
 
 .PHONY: all clean test repl install docs docs-love2d ci selflint \
-	deps count testall check-deps check-docs
+	deps count testall check-deps check-docs check-lint-docs
 
 all: $(EXE) docs/lints.md
 
@@ -110,10 +110,15 @@ check-docs:
 	diff -r src/fennel-ls/docs/generated old-docs
 	rm -rf old-docs
 
+check-lint-docs:
+	mkdir -p build/
+	$(FENNEL) $(FENNELFLAGS) tools/extract-lint-docs.fnl > build/lints.md
+	diff docs/lints.md build/lints.md
+
 release:
 	$(FENNEL) $(FENNELFLAGS) tools/release.fnl
 
-ci: testall selflint
+ci: testall selflint check-lint-docs
 
 clean:
 	rm -fr $(EXE) old-deps old-fennel old-docs build/
