@@ -125,7 +125,15 @@ we support completionItem/resolve."
             (add-completion! macro*
                              {:binding macro*
                               :metadata (. METADATA macro-value)}
-                             :Keyword))
+                             :Keyword)
+            ;; (import-macros m :mod) binds the module itself: (m.my-macro)
+            (when (fennel.table? macro-value)
+              (each [name macro-fn (pairs macro-value)]
+                (when (= :function (type macro-fn))
+                  (add-completion! (.. (tostring macro*) "." (tostring name))
+                                   {:binding name
+                                    :metadata (. METADATA macro-fn)}
+                                   :Keyword)))))
 
           (each [special (pairs scope.specials)]
              (case (analyzer.search-name-and-scope server file special scope)
