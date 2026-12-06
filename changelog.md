@@ -12,6 +12,8 @@
 ### Changes
 * `analyzer.search` stops after a fixed number of steps instead of looping
   forever on self-referential definitions
+* Documented the fork's upstream-sync, release, and patch workflow in
+  `docs/fork.md`
 
 ## 0.2.5 / 2026-12-06
 
