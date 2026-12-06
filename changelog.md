@@ -21,6 +21,8 @@
   the fields exported by `mod`, including macro modules named by `import-macros`
 * Completion of macros from `(import-macros m :mod)`: `(m.|)` suggests the
   module's macros as `m.macro-name`
+* Tagged releases build `fennel-ls-<version>.tar.gz` with the executable,
+  documentation, and a SHA-256 checksum, and publish it on GitHub Releases
 * Lua 5.5 documentation
 * Much more responsive:
   * Linting is now lower priority than other requests
