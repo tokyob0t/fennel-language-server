@@ -47,8 +47,21 @@ jobs:
           tag="${GITHUB_REF_NAME}"
           tarball="build/release/fennel-ls-${tag}.tar.gz"
           checksum="build/release/fennel-ls-${tag}.sha256"
+
+          # the changelog section for this release is the release body
+          awk -v heading="## ${tag} " '
+            index($0, heading) == 1 { inside = 1; next }
+            inside && /^## / { exit }
+            inside { print }
+          ' changelog.md > build/release/notes.md
+          if [ ! -s build/release/notes.md ]; then
+            echo "::error::changelog.md has no '## ${tag}' section"
+            exit 1
+          fi
+
           if gh release view "$tag" >/dev/null 2>&1; then
-            # re-running on a tag that already has a release only refreshes assets
+            # re-running on a tag that already has a release refreshes it
+            gh release edit "$tag" --notes-file build/release/notes.md
             gh release upload "$tag" "$tarball" "$checksum" --clobber
           else
             prerelease=()
@@ -57,6 +70,6 @@ jobs:
             esac
             gh release create "$tag" "$tarball" "$checksum" \
               --title "fennel-ls ${tag}" \
-              --generate-notes \
+              --notes-file build/release/notes.md \
               "${prerelease[@]}"
           fi
