@@ -1,7 +1,39 @@
-# fennel-ls
-[Source](https://git.sr.ht/~xerool/fennel-ls) | [Issues](https://todo.sr.ht/~xerool/fennel-ls) | [Mailing List](https://lists.sr.ht/~xerool/fennel-ls)
+# fennel-language-server
 
-Provides intelligent editing features for fennel files.
+A fork of [`fennel-ls`](https://git.sr.ht/~xerool/fennel-ls) that is diverging
+from upstream. It provides intelligent editing features for Fennel files.
+
+[This repository](https://github.com/tokyob0t/fennel-language-server) |
+[Upstream `fennel-ls`](https://git.sr.ht/~xerool/fennel-ls) |
+[Issues](https://github.com/tokyob0t/fennel-language-server/issues)
+
+> **This fork is diverging from upstream.**
+>
+> Upstream `fennel-ls` remains the reference implementation. This repository
+> maintains its own feature set, release pipeline, and repository policy, and
+> does not aim to be a drop-in mirror. Report bugs and request features for this
+> fork in [this repository's issue tracker](https://github.com/tokyob0t/fennel-language-server/issues),
+> not upstream.
+>
+> The executable is still installed as `fennel-ls`, so existing editor
+> configurations keep working. `fennel-language-server` is the project name.
+
+## What this fork adds
+
+- **Macro support** — hover documentation for imported macros before they
+  expand, completion of macro modules and macro keys, and signature help for
+  macro calls.
+- **Completion** — destructuring keys from the value being destructured,
+  including macro modules named by `import-macros`.
+- **Documentation** — the generated lint reference (`docs/lints.md`) is
+  committed and checked in CI, so links resolve when browsing the repository.
+- **Releases** — tagging a release runs the tests, builds the project, and
+  publishes a portable tarball with a SHA-256 checksum on GitHub Releases.
+- **CI and repository policy** — tests run on LuaJIT and Lua 5.1 through 5.4,
+  `main` is protected, and changes land through pull requests.
+
+Upstream is fetched and reviewed rather than merged blindly. See `ROADMAP.md`
+for the feature backlog and the sync policy.
 
 ## Quick Links
 * [Install](docs/installation.md)
@@ -16,8 +48,10 @@ like love2d or tic80 [see the wiki](https://dev.fennel-lang.org/wiki/LanguageSer
 You can also [create your own docsets](docs/docsets.md) for libraries and
 frameworks that don't already have one published.
 
-## License
-fennel-ls is licensed under the MIT license. See LICENSE for more info.
+## Origin and license
+fennel-language-server is a fork of
+[`fennel-ls`](https://git.sr.ht/~xerool/fennel-ls), which is licensed under the
+MIT license. This project keeps the same license; see LICENSE for more info.
 This repository also contains files from other projects:
 
 * `fennel` and `deps/fennel.lua` are compiled from [fennel](https://git.sr.ht/~technomancy/fennel) [MIT license]
