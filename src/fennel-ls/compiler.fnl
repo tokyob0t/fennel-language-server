@@ -191,24 +191,55 @@ identifiers are declared / referenced in which places."
              ;; ;; referenced-by inherits from all other symbols
              ;; :referenced-by (or (?. definitions multisym :referenced-by) [])}))))
 
+    (λ mentions-base? [ast base]
+      "Whether the AST mentions the root symbol `base`, directly or as a
+       `base.field` multisym. Used to avoid recording a field whose value would
+       point back at the table, which would make searching cycle."
+      (if (sym? ast)
+          (= base (utils.multi-sym-base ast))
+          (or (sequence? ast) (list? ast))
+          (accumulate [found false _ child (ipairs ast) &until found]
+            (mentions-base? child base))
+          (table? ast)
+          (accumulate [found false k v (pairs ast) &until found]
+            (or (mentions-base? k base) (mentions-base? v base)))
+          false))
+
     (λ mark-mutation [ast scope]
       "Record that a table is written into with `(set M.field value)` or
        `(tset M :field value)`. The analyzer has no way to follow arbitrary
        assignments, so the table's fields are no longer a closed set and the
-       unknown-module-field lint has to stay quiet about it."
-      (let [base (case (tostring (. ast 1))
-                   :set (and (= 3 (length ast))
-                             (sym? (. ast 2))
-                             (multisym? (. ast 2))
-                             (utils.multi-sym-base (. ast 2)))
-                   :tset (and (= 4 (length ast))
-                              (sym? (. ast 2))
-                              (= :string (type (. ast 3)))
-                              (tostring (. ast 2))))]
+       unknown-module-field lint has to stay quiet about it.
+
+       When the assignment targets a single field, also remember the assigned
+       value so hover, goto-definition, and completion can follow `M.field`."
+      (let [head (tostring (. ast 1))
+            target (case head
+                     :set (when (and (= 3 (length ast))
+                                     (sym? (. ast 2))
+                                     (multisym? (. ast 2)))
+                            (utils.multi-sym-split (. ast 2)))
+                     :tset (when (and (= 4 (length ast))
+                                      (sym? (. ast 2))
+                                      (= :string (type (. ast 3))))
+                             [(tostring (. ast 2)) (. ast 3)]))
+            base (and target (. target 1))
+            field (and target (= 2 (length target)) (. target 2))
+            value (case head
+                    :set (. ast 3)
+                    :tset (. ast 4))]
         (when base
           (case (find-definition base scope)
-            definition (when (table? definition.definition)
-                         (tset mutable-tables definition.definition true))))))
+            definition
+            (do
+              (when (table? definition.definition)
+                (tset mutable-tables definition.definition true))
+              (when (and field (not (mentions-base? value base)))
+                (set definition.fields (or definition.fields {}))
+                (tset definition.fields field
+                  {:binding (. ast 2)
+                   :definition value
+                   :file file})))))))
 
     (λ define-function-name [ast scope]
       ;; add a function definition to the definitions

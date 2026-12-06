@@ -143,6 +143,15 @@
           (M.my-function|)")
   nil)
 
+(fn test-mutation []
+  (check "(local t {})
+          (set ==t.k== [10])
+          t.k|")
+  (check "(local t {})
+          (tset ==t== :k [10])
+          t.k|")
+  nil)
+
 (fn test-thru-require []
   (check
     {:foo.fnl "(fn ==target== []
@@ -258,6 +267,7 @@
 
 {: test-local
  : test-fields
+ : test-mutation
  : test-thru-require
  : test-thru-function-return
  : test-macro

@@ -230,6 +230,27 @@ except that it sets a new message handler `msgh`.")
          "```fnl\n{:foo :bar}\n```")
   nil)
 
+(fn test-mutation []
+  (check "(local t {})
+          (set t.k 10)
+          t.k|"
+         "```fnl\n10\n```")
+  (check "(local t {})
+          (tset t :k \"hi\")
+          t.k|"
+         "```fnl\n:hi\n```")
+  (check "(local t {})
+          (local y 10)
+          (set t.k y)
+          t.k|"
+         "```fnl\n10\n```")
+  (check "(local t {})
+          (set t.k 1)
+          (set t.k 2)
+          t.k|"
+         "```fnl\n2\n```")
+  nil)
+
 {: test-literals
  : test-builtins
  : test-globals
@@ -242,4 +263,5 @@ except that it sets a new message handler `msgh`.")
  : test-macro-module
  : test-reader
  : test-libraries
- : test-destructure}
+ : test-destructure
+ : test-mutation}

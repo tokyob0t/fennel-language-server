@@ -45,6 +45,8 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
 (local compiler (require :fennel-ls.compiler))
 
 (var search-multival nil) ;; all of the search functions are mutually recursive
+(var search-steps 0)
+(local max-search-steps 1000)
 
 (λ stack-add-keys! [stack ?keys]
   "add the keys to the end of the stack in reverse order"
@@ -83,7 +85,11 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
          :keys ?keys
          :multival ?multival
          :fields ?fields} definition]
-    (if (and (= 0 (length stack)) opts.stop-early?)
+    (if (> (do (set search-steps (+ search-steps 1))
+               search-steps)
+           max-search-steps)
+        nil ;; give up instead of looping forever on a cycle
+        (and (= 0 (length stack)) opts.stop-early?)
         definition ;; BASE CASE!!
 
         ;; :fields
@@ -217,6 +223,7 @@ initialization-opts: {:stack ?list[ast]
                       :byte ?integer}
   "
   (assert (= (type initialization-opts) :table))
+  (set search-steps 0)
   ;; The stack is the multi-sym parts still to search
   ;; for example, if I'm searching for "foo.bar.baz", my immediate priority is to find foo,
   ;; and the stack has ["baz" "bar"]. "bar" is at the "top"/"end" of the stack as the next key to search.
@@ -251,6 +258,7 @@ initialization-opts: {:stack ?list[ast]
 (λ search-name-and-scope [server file name scope ?opts]
   "find a definition just from the name of the item, and the scope it is in"
   (assert (= (type name) :string) "search-name-and-scope needs a string")
+  (set search-steps 0)
   (let [split (utils.multi-sym-split name)
         stack (stack-add-split! [] split)
         base-name (. split 1)

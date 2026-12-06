@@ -1,5 +1,13 @@
 # Changelog
 
+### Features
+* Track fields assigned with `(set t.k v)` and `(tset t :k v)`, so hover,
+  goto-definition, and completion follow `t.k`
+
+### Changes
+* `analyzer.search` stops after a fixed number of steps instead of looping
+  forever on self-referential definitions
+
 ## 0.2.5 / 2026-12-06
 
 ### Bug Fixes

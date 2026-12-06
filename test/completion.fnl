@@ -172,7 +172,15 @@
     [{:label :my-table.foo :kind kinds.Field}
      {:label :my-table.bar :kind kinds.Field}]
     [])
-
+  ;; fields assigned with set/tset are part of the table too
+  (check
+    "(local my-table {})\n(set my-table.foo 10)\nmy-table.|"
+    [{:label :my-table.foo :kind kinds.Field}]
+    [])
+  (check
+    "(local my-table {})\n(tset my-table :bar 20)\nmy-table.|"
+    [{:label :my-table.bar :kind kinds.Field}]
+    [])
   nil)
 
 (fn test-docs []
