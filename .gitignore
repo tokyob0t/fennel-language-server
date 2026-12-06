@@ -3,6 +3,5 @@
 /lua*.html
 /build
 /src/fennel-ls/docs/generated/love2d.fnl
-/docs/lints.md
 /scratch.fnl
 /scratch-macros.fnl

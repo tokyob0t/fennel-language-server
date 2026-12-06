@@ -8,6 +8,7 @@ Provides intelligent editing features for fennel files.
 * [Configuration](docs/manual.md)
 * [Packaging](docs/packaging.md)
 * [Writing your own lint](docs/linting.md)
+* [Lint reference](docs/lints.md)
 
 For information about installing documentation data for 3rd-party libraries
 like love2d or tic80 [see the wiki](https://dev.fennel-lang.org/wiki/LanguageServer).

@@ -1,6 +1,8 @@
 # Changelog
 
 ### Changes
+* Lint reference documentation (`docs/lints.md`) is now generated and committed,
+  so links to it resolve when browsing the repository
 * Updated to fennel 1.6.1
 * Updated to dkjson 2.9
 * Optionally depends on non-blocking read, by having at least one of the following:
