@@ -342,8 +342,10 @@
   ;; (import-macros m :mod) binds the module, so its macros complete as fields
   (check {:main.fnl "(import-macros m :macro-module)
                       (m.|)"}
-    [{:label "m.my-macro" :kind kinds.Keyword}
-     {:label "m.other-macro" :kind kinds.Keyword}]
+    [{:label "m.my-macro" :kind kinds.Keyword
+      :documentation #(and $ (= :string (type $.value))
+                           ($.value:find "A documented macro" 1 true))}
+     {:label "m.other-macro" :kind kinds.Keyword :documentation true}]
     []
     nil
     (macro-config))
@@ -357,7 +359,9 @@
   ;; destructured imports bind the macros directly, not the module
   (check {:main.fnl "(import-macros {: my-macro} :macro-module)
                       (my-macro|)"}
-    [{:label "my-macro" :kind kinds.Keyword}]
+    [{:label "my-macro" :kind kinds.Keyword
+      :documentation #(and $ (= :string (type $.value))
+                           ($.value:find "A documented macro" 1 true))}]
     ["m.my-macro"]
     nil
     (macro-config))

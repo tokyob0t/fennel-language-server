@@ -181,6 +181,10 @@ except that it sets a new message handler `msgh`.")
                       (m.my-macro|)"}
          "```fnl\n(m.my-macro x)\n```\n---\nA documented macro."
          (macro-config))
+  ;; the imported name itself documents the macro before any call
+  (check {:main.fnl "(import-macros {: my-macro|} :macros)"}
+         "```fnl\n(my-macro x)\n```\n---\nA documented macro."
+         (macro-config))
   ;; a call that does expand still reports the expansion
   (check {:main.fnl "(import-macros {: my-macro} :macros)
                       (my-macro| \"hi\")"}
