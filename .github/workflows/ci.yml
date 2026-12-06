@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.lua }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # the same interpreters the Makefile's `testall` target expects
+        lua: [luajit, lua5.1, lua5.2, lua5.3, lua5.4]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install ${{ matrix.lua }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ${{ matrix.lua }}
+
+      - name: Run the test suite
+        # `make test` loads every module listed in test/init.fnl
+        run: make test LUA=${{ matrix.lua }}
+
+  lint:
+    name: selflint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install LuaJIT
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends luajit
+
+      - name: Lint the source and tests
+        run: make selflint
+
+      - name: Check generated lint docs are current
+        # the target is introduced by the docs PR; skip until it exists
+        run: |
+          if make -n check-lint-docs >/dev/null 2>&1; then
+            make check-lint-docs
+          else
+            echo "check-lint-docs target not present; skipping"
+          fi
