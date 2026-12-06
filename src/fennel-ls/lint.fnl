@@ -182,8 +182,9 @@ You can read more about how to add lints in docs/linting.md"
    :limitations
    "Fennel-ls doesn't have a full type system, so we're not able to check every
     multisym statically, but as a heuristic, usually modules are able to be
-    evaluated statically. If you have a module that can't be figured out, please
-    let us know on the bug tracker."
+    evaluated statically. Modules that are written into with `set` or `tset`
+    are skipped, because those assignments can't be followed. If you have a
+    module that can't be figured out, please let us know on the bug tracker."
    :since "0.1.0"
    :type :reference
    :impl (fn [server file symbol]

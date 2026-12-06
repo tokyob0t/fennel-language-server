@@ -78,7 +78,8 @@ identifiers are declared / referenced in which places."
         calls         {} ; all calls in the macro-expanded code -> true
         lexical       {} ; all lists, tables, and symbols in the original source
         require-calls {} ; the keys are all the calls that start with `require
-        macro-calls   {}]; ast -> expanded
+        macro-calls   {} ; ast -> expanded
+        mutable-tables {}]; table ast -> true, when it is assigned into
 
     (local defer [])
 
@@ -190,6 +191,25 @@ identifiers are declared / referenced in which places."
              ;; ;; referenced-by inherits from all other symbols
              ;; :referenced-by (or (?. definitions multisym :referenced-by) [])}))))
 
+    (λ mark-mutation [ast scope]
+      "Record that a table is written into with `(set M.field value)` or
+       `(tset M :field value)`. The analyzer has no way to follow arbitrary
+       assignments, so the table's fields are no longer a closed set and the
+       unknown-module-field lint has to stay quiet about it."
+      (let [base (case (tostring (. ast 1))
+                   :set (and (= 3 (length ast))
+                             (sym? (. ast 2))
+                             (multisym? (. ast 2))
+                             (utils.multi-sym-base (. ast 2)))
+                   :tset (and (= 4 (length ast))
+                              (sym? (. ast 2))
+                              (= :string (type (. ast 3)))
+                              (tostring (. ast 2))))]
+        (when base
+          (case (find-definition base scope)
+            definition (when (table? definition.definition)
+                         (tset mutable-tables definition.definition true))))))
+
     (λ define-function-name [ast scope]
       ;; add a function definition to the definitions
       (case ast
@@ -250,6 +270,10 @@ identifiers are declared / referenced in which places."
           (define-function ast scope)
           (where (or :require :include))
           (tset require-calls ast true)
+          ;; assignments make a table's field set open: `(set M.field value)`
+          ;; and `(tset M :field value)` can add fields the analyzer can't see
+          (where (or :set :tset))
+          (mark-mutation ast scope)
           ;; fennel expands multisym calls into the `:` special, so we need to reference the symbol while we still can
           (where method-call (= (type method-call) :string) (method-call:find ":"))
           (reference head scope :read)
@@ -483,7 +507,8 @@ identifiers are declared / referenced in which places."
       (set file.require-calls require-calls)
       (set file.allowed-globals allowed-globals)
       (set file.macro-refs macro-refs)
-      (set file.macro-calls macro-calls))))
+      (set file.macro-calls macro-calls)
+      (set file.mutable-tables mutable-tables))))
 
 (fn compile [server file]
   (when (not file.ast)

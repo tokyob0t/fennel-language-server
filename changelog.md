@@ -1,5 +1,9 @@
 # Changelog
 
+### Bug Fixes
+* `unknown-module-field` no longer reports fields that are written into with
+  `set` or `tset`: those tables have an open field set and can't be checked
+
 ### Changes
 * Lint reference documentation (`docs/lints.md`) is now generated and committed,
   so links to it resolve when browsing the repository
