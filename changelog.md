@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.2.5 / 2026-12-06
+
 ### Bug Fixes
 * `unknown-module-field` no longer reports fields that are written into with
   `set` or `tset`: those tables have an open field set and can't be checked
