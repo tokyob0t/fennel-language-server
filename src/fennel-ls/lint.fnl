@@ -975,6 +975,35 @@ Instead, use:
                                :changes [{:range (message.ast->range server file ast)
                                           :newText (view new-form)}]})}))))))})
 
+(local deprecated
+  {"set-forcibly!" "`set`"})
+
+(add-lint :deprecated-special
+  {:what-it-does
+   "Marks special forms and functions that Fennel or Lua have deprecated."
+   :why-care?
+   "Deprecated forms are kept for compatibility and may be removed. The newer equivalent is clearer and works across Lua versions."
+   :example
+   "```fnl
+    (var x 1)
+    (set-forcibly! x 10)
+    ```
+
+    Instead, use:
+    ```fnl
+    (var x 1)
+    (set x 10)
+    ```"
+   :since "0.2.6-dev"
+   :type [:special-call :function-call]
+   :impl (fn [_server _file ast]
+           (let [head (. ast 1)]
+             (when (sym? head)
+               (case (. deprecated (tostring head))
+                 replacement
+                 {:message (.. (tostring head) " is deprecated; use " replacement)
+                  :ast head}))))})
+
 (local lint-mt {:__tojson (fn [{: self} state] (dkjson.encode self state))
                 :__index #(. $1 :self $2)})
 
