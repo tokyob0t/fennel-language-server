@@ -23,7 +23,11 @@
         version-from-changelog (-> (io.open "changelog.md")
                                    (: :read "*a")
                                    (: :match "## ([%d.-]*) /.*"))]
-    (if (= "" commit-message) nil
+    (if (or (= "" commit-message)
+            ;; a pull_request checkout is a synthetic "Merge ..." commit, not
+            ;; the commit that lands on main; the push build checks that one
+            (commit-message:match "^Merge "))
+        nil
       version
       (do ;; Release checks
         (faith.= version version-from-utils "update `utils.version`")
