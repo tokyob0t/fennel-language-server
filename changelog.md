@@ -17,6 +17,8 @@
 ### Features
 * Completion of destructuring keys: `(local {: |} (require :mod))` suggests
   the fields exported by `mod`, including macro modules named by `import-macros`
+* Completion of macros from `(import-macros m :mod)`: `(m.|)` suggests the
+  module's macros as `m.macro-name`
 * Lua 5.5 documentation
 * Much more responsive:
   * Linting is now lower priority than other requests

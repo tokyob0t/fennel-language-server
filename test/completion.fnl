@@ -334,6 +334,35 @@
     [{:label "main" :insertText ":main main"}])
   nil)
 
+(fn macro-config []
+  ;; the native macro loader reads from disk, so this one can't be preloaded
+  {:macro-path (.. (or (os.getenv :PWD) ".") "/test/fixtures/?.fnlm")})
+
+(fn test-macro-module-fields []
+  ;; (import-macros m :mod) binds the module, so its macros complete as fields
+  (check {:main.fnl "(import-macros m :macro-module)
+                      (m.|)"}
+    [{:label "m.my-macro" :kind kinds.Keyword}
+     {:label "m.other-macro" :kind kinds.Keyword}]
+    []
+    nil
+    (macro-config))
+  ;; the module binding itself is still offered
+  (check {:main.fnl "(import-macros m :macro-module)
+                      (m|)"}
+    [{:label "m" :kind kinds.Keyword}]
+    []
+    nil
+    (macro-config))
+  ;; destructured imports bind the macros directly, not the module
+  (check {:main.fnl "(import-macros {: my-macro} :macro-module)
+                      (my-macro|)"}
+    [{:label "my-macro" :kind kinds.Keyword}]
+    ["m.my-macro"]
+    nil
+    (macro-config))
+  nil)
+
 (fn test-no-completion []
   ;; comment
   (check "; ("
@@ -397,6 +426,7 @@
  : test-module
  : test-destructure
  : test-destructure-keys
+ : test-macro-module-fields
  : test-no-completion
  : test-compiler-env
  : test-sym-ending-in-delimiter}
