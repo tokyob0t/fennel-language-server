@@ -70,6 +70,17 @@ goto-definition, documentHighlight, references (local scope), documentSymbol,
 rename (local symbols), code actions (lint fixes + expand macro), pull
 diagnostics, `--fix`, `--config`, plugin lints, 23 lints, docsets.
 
+## Status
+
+Completed: **F2.5**, **F2.7**, **F2.8**, **F3.6**, **F3.10**, **F4.2**, **F5.5**.
+
+Partial: **F5.4** — tag-driven releases publish a portable tarball and checksum;
+the per-OS matrix and native binaries are not done.
+
+Completed beyond the roadmap: macro hover, macro completions, macro signature
+help, destructuring key completions, the committed lint reference, CI, branch
+protection, and the release pipeline. See `changelog.md` for details.
+
 ---
 
 ## Phase 1 — Protocol surface
