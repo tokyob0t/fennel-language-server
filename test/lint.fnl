@@ -508,6 +508,15 @@ module.field)"}
                                    :range {:start {:character 4 :line 0}
                                            :end {:character 9 :line 0}}}])))
 
+(fn test-lint-docs-link []
+  (let [{: client : uri} (create-client "(local x 10)")
+        [{:result {:items diagnostics}}] (client:diagnostic uri)
+        diagnostic (accumulate [found nil _ d (ipairs diagnostics) &until found]
+                     (if (= :unused-definition d.code) d))]
+    (faith.= "https://github.com/tokyob0t/fennel-language-server/blob/main/docs/lints.md#unused-definition"
+             (?. diagnostic :codeDescription :href)))
+  nil)
+
 {: test-unused
  : test-ampersand
  : test-unknown-module-field
@@ -530,4 +539,5 @@ module.field)"}
  : test-legacy-multival
  : test-operator-values
  : test-re-export-module
+ : test-lint-docs-link
  : test-plugins}
