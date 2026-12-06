@@ -6,12 +6,18 @@ upstream that most of it can be sent back as `[PATCH]`es.
 
 ## Ground rules
 
-* `main` is a **read-only mirror** of upstream `git.sr.ht/~xerool/fennel-ls`.
-  Never commit to it; it is only ever fast-forwarded.
+* This fork has **diverged from upstream** `fennel-ls`; `main` is its
+  integration branch, not a read-only mirror. Upstream is kept as the
+  `upstream` remote and fetched for review:
   ```sh
-  git fetch upstream && git merge --ff-only upstream/main
+  git fetch upstream
+  git log --oneline main..upstream/main
   ```
-* All work happens on a branch, then a PR. Nothing lands on `main` directly.
+  When upstream has changes, review and integrate them deliberately; do not
+  fast-forward over the fork's history.
+* Day-to-day work happens on a branch, then a PR. Repository metadata (issue
+  and PR templates) may be committed directly when that is explicitly
+  requested.
 * One feature per branch, one branch per PR. No mixed PRs.
 * If a feature is general enough for upstream, it gets prepared as a patch
   series. Fork-only work stays on the fork.
