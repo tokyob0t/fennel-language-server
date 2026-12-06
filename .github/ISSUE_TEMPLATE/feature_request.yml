@@ -1,0 +1,72 @@
+name: Feature request
+description: Suggest a new capability or an improvement
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before opening, check `ROADMAP.md` and the existing issues. Small,
+        focused requests are easier to act on.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: What is painful or impossible today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: |
+        What should fennel-ls do? If it is an LSP feature, a request/response
+        sketch or a Fennel snippet is ideal.
+      render: fennel
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds, other editors, other language servers.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Completion
+        - Hover / documentation
+        - Diagnostics / lints
+        - Goto definition / references
+        - Signature help
+        - Code actions / formatting
+        - Configuration
+        - Packaging / distribution
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Screenshots, links, editor version, related issues.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and `ROADMAP.md` for this.
+          required: true
+        - label: I am willing to open a PR for this.
+          required: false

@@ -1,0 +1,107 @@
+name: Bug report
+description: Report something fennel-ls does incorrectly
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. A minimal Fennel snippet that reproduces the
+        problem is the single most useful thing you can include.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What does fennel-ls do that is wrong?
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: |
+        The smallest Fennel file that shows the problem. If it depends on your
+        configuration, include the relevant `flsproject.fnl` too.
+      render: fennel
+      placeholder: |
+        (local x {:foo 1})
+        x. ; completion here
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: fennel-ls version
+      description: Output of `fennel-ls --version`, or the commit you are running.
+      placeholder: "0.2.5"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: client
+    attributes:
+      label: Editor / LSP client
+      options:
+        - Neovim
+        - Emacs
+        - VS Code
+        - Helix
+        - Zed
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: lua
+    attributes:
+      label: Lua runtime
+      description: LuaJIT or the Lua version fennel-ls runs on.
+      placeholder: "LuaJIT 2.1"
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "macOS 15, Ubuntu 24.04, Windows 11, ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Configuration
+      description: Your `flsproject.fnl`, if you have one.
+      render: fennel
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output
+      description: Diagnostics, server logs, or the exact error message.
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I am running the latest release or commit.
+          required: true
