@@ -982,7 +982,10 @@ Instead, use:
   ;; hide `fix` field from the client
   (set diagnostic.fix nil)
   (when ?lint
-    (set diagnostic.code ?lint.name))
+    (set diagnostic.code ?lint.name)
+    (set diagnostic.codeDescription
+      {:href (.. "https://github.com/tokyob0t/fennel-language-server/blob/main/docs/lints.md#"
+                 ?lint.name)}))
   (when (= diagnostic.severity nil)
     (set diagnostic.severity message.severity.WARN))
   (when (and (= nil diagnostic.range) diagnostic.ast)
