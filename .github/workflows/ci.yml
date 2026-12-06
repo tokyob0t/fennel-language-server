@@ -20,7 +20,7 @@ jobs:
         # the same interpreters the Makefile's `testall` target expects
         lua: [luajit, lua5.1, lua5.2, lua5.3, lua5.4]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install ${{ matrix.lua }}
         run: |
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install LuaJIT
         run: |
