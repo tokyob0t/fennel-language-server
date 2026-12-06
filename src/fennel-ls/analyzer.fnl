@@ -260,7 +260,12 @@ initialization-opts: {:stack ?list[ast]
       _ (case (find-local-definition file base-name scope)
           def (search-definition server file def stack opts)
           _ (case (docs.get-global server scope base-name)
-              metadata (search-document server metadata stack opts))))))
+              metadata (search-document server metadata stack opts)
+              ;; macros only live in the compiler's scope, so the label-based
+              ;; search used by completionItem/resolve has to look there too
+              _ (case (find-macro file name)
+                  macro-fn (case (. METADATA macro-fn)
+                             metadata {:binding name :metadata metadata})))))))
 
 (λ past? [?ast byte]
   ;; check if a byte is past an ast object
@@ -348,7 +353,12 @@ returns a sequential table of tables containing each symbol and its definition."
 returns the called symbol and the number of the argument closest to byte"
   (case-try (find-symbol server file byte)
     (_symbol parents) (accumulate [result nil _ v (ipairs parents) &until result]
-                        (if (. file.calls v)
+                        ;; macro calls are absent from `calls`, which is built
+                        ;; from the macro-expanded code
+                        (if (or (. file.calls v)
+                                (and (list? v)
+                                     (sym? (. v 1))
+                                     (find-macro file (tostring (. v 1)))))
                           v))
     [callee &as call] (values callee ;; TODO: special handling for binding forms so we can point to the
                                      ;; individual arguments in an each or accumulate call.

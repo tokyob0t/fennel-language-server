@@ -5,6 +5,8 @@
   `set` or `tset`: those tables have an open field set and can't be checked
 * Hover shows the signature and docstring of an imported macro while the call is
   still incomplete, instead of going blank until the macro expands
+* Completion items for macros resolve their signature and docstring, and
+  signature help works while calling a macro
 
 ### Changes
 * Lint reference documentation (`docs/lints.md`) is now generated and committed,

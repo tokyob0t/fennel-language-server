@@ -14,8 +14,8 @@
     ;; fail
     _ (faith.is nil (.. "Invalid response: " (view response)))))
 
-(fn check [file-contents expected]
-  (let [{: client : uri : cursor} (create-client file-contents)
+(fn check [file-contents expected ?config]
+  (let [{: client : uri : cursor} (create-client file-contents nil ?config)
         [{: result}] (client:signature-help uri cursor)]
     (check-signature expected result)))
 
@@ -255,6 +255,32 @@
   (check "(local x []) (x |)"
          null))
 
+(fn test-macro []
+  ;; a macro defined in the same file
+  (check "(macro add [a b]
+            \"Adds two values.\"
+            `(+ ,a ,b))
+          (add x |)"
+         {:signature "(add a b)"
+          :activeParameter 1
+          :parameters [{:label [5 6]} {:label [7 8]}]})
+  ;; a macro imported from the macro path
+  (check {:main.fnl "(import-macros {: my-macro} :macro-module)
+                      (my-macro |)"}
+         {:signature "(my-macro x)"
+          :activeParameter 0
+          :parameters [{:label [10 11]}]}
+         ;; the native macro loader reads from disk, so the fixture can't be preloaded
+         {:macro-path (.. (or (os.getenv :PWD) ".") "/test/fixtures/?.fnlm")})
+  ;; a macro call that expands still shows the macro's signature
+  (check {:main.fnl "(import-macros {: my-macro} :macro-module)
+                      (my-macro \"hi\" |)"}
+         {:signature "(my-macro x)"
+          :activeParameter 0
+          :parameters [{:label [10 11]}]}
+         {:macro-path (.. (or (os.getenv :PWD) ".") "/test/fixtures/?.fnlm")})
+  nil)
+
 {: test-fn-definition
  : test-local-function
  : test-literals
@@ -265,4 +291,5 @@
  : test-binding-form
  : test-indirect-definition
  : test-destructuring-binding
- : test-not-a-function}
+ : test-not-a-function
+ : test-macro}
