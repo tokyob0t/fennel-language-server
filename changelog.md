@@ -7,6 +7,8 @@
   still incomplete, instead of going blank until the macro expands
 * Completion items for macros resolve their signature and docstring, and
   signature help works while calling a macro
+* Completing a macro key in `(import-macros {: |} :mod)` resolves the macro's
+  signature and docstring even though the import isn't bound yet
 
 ### Changes
 * Lint reference documentation (`docs/lints.md`) is now generated and committed,

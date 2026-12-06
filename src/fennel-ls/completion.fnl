@@ -41,6 +41,16 @@ we support completionItem/resolve."
 (local compiler (require :fennel-ls.compiler))
 (local docs (require :fennel-ls.docs))
 
+(λ module-definition [server module-name ?field]
+  "Resolve a macro module's exported value, or one of its fields."
+  (case (files.get-by-module server module-name true)
+    newfile (do
+              (compiler.compile server newfile)
+              (analyzer.search server newfile
+                               (. newfile.ast (length newfile.ast))
+                               {}
+                               (if ?field {:stack [?field]} {})))))
+
 (λ textDocument/completion [server _send {: position :textDocument {: uri}}]
   ;; get the file
   (let [file (files.get-by-uri server uri)
@@ -192,12 +202,7 @@ we support completionItem/resolve."
     (fn destructure-definition [source]
       "Resolve the destructured value to a definition whose fields can be listed."
       (if (and (= :table (type source)) source.module-name)
-          (case (files.get-by-module server source.module-name true)
-            newfile (do
-                      (compiler.compile server newfile)
-                      (analyzer.search server newfile
-                                       (. newfile.ast (length newfile.ast))
-                                       {} {})))
+          (module-definition server source.module-name)
           (analyzer.search server file source {} {})))
 
     (fn destructure-key-completions [source]
@@ -229,6 +234,13 @@ we support completionItem/resolve."
                   ;; the shared itemDefaults.editRange can't describe this
                   ;; edit: it starts before the partially typed key
                   (set item.textEdit {:newText insert :range edit-range})
+                  ;; keep enough context for completionItem/resolve: the macro
+                  ;; module isn't imported yet, so the label alone can't resolve
+                  (when (?. source :module-name)
+                    (set item.data {:uri file.uri
+                                    :byte byte
+                                    :module-name source.module-name
+                                    :field name}))
                   (table.insert results item))))))
         _ nil))
 
@@ -250,16 +262,24 @@ we support completionItem/resolve."
       results)))
 
 (fn completionItem/resolve [server _send completion-item]
-  (let [{: uri : byte} completion-item.data
-        file (files.get-by-uri server uri)
-        (_symbol parents) (analyzer.find-symbol server file byte)
-        scope (or (. file.scopes _symbol)
-                  (accumulate [?find nil _ parent (ipairs parents) &until ?find]
-                    (. file.scopes parent))
-                  file.scope)
-        result (analyzer.search-name-and-scope server file completion-item.label scope)]
-    (when result
-      (set completion-item.documentation (format.hover-format server completion-item.label result)))
+  (let [{: uri : byte : module-name : field} completion-item.data
+        file (files.get-by-uri server uri)]
+    (if module-name
+        ;; a macro key completed in an `import-macros` pattern: the import
+        ;; doesn't exist yet, so resolve the field from the module itself
+        (case (module-definition server module-name field)
+          definition
+          (set completion-item.documentation
+               (format.hover-format server field definition)))
+        (let [(_symbol parents) (analyzer.find-symbol server file byte)
+              scope (or (. file.scopes _symbol)
+                        (accumulate [?find nil _ parent (ipairs parents) &until ?find]
+                          (. file.scopes parent))
+                        file.scope)
+              result (analyzer.search-name-and-scope server file completion-item.label scope)]
+          (when result
+            (set completion-item.documentation
+                 (format.hover-format server completion-item.label result)))))
     completion-item))
 
 {: textDocument/completion

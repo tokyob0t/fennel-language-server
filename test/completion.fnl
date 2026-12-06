@@ -15,7 +15,11 @@
                  i c (ipairs completions)
                  &until result]
       (let [c (if params.itemDefaults
-                (collect [k v (pairs params.itemDefaults) &into (collect [k v (pairs c)] k v)] k v)
+                (let [merged (collect [k v (pairs c)] k v)]
+                  (each [k v (pairs params.itemDefaults)]
+                    (when (= nil (. merged k))
+                      (tset merged k v)))
+                  merged)
                 c)]
         (if (or (and (= (type e) :string)
                      (= c.label e))
@@ -363,6 +367,15 @@
       :documentation #(and $ (= :string (type $.value))
                            ($.value:find "A documented macro" 1 true))}]
     ["m.my-macro"]
+    nil
+    (macro-config))
+  ;; the key completion in `(import-macros {: |} :mod)` resolves its own docs
+  ;; even though the import isn't bound yet
+  (check {:main.fnl "(import-macros {: |} :macro-module)"}
+    [{:label "my-macro" :insertText ":my-macro my-macro"
+      :documentation #(and $ (= :string (type $.value))
+                           ($.value:find "A documented macro" 1 true))}]
+    []
     nil
     (macro-config))
   nil)
