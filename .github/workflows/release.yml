@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "*.*.*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publish ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install LuaJIT
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends luajit
+
+      - name: Verify the tag matches the source version
+        # the release tool writes the version into utils.fnl before tagging
+        run: |
+          version=$(sed -n 's/.*(local version "\([^"]*\)".*/\1/p' src/fennel-ls/utils.fnl)
+          if [ "$version" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match the version \"$version\" in src/fennel-ls/utils.fnl"
+            exit 1
+          fi
+
+      - name: Run the test suite
+        run: make test
+
+      - name: Build the release artifacts
+        run: make release-artifacts TAG="${GITHUB_REF_NAME}"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          tarball="build/release/fennel-ls-${tag}.tar.gz"
+          checksum="build/release/fennel-ls-${tag}.sha256"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            # re-running on a tag that already has a release only refreshes assets
+            gh release upload "$tag" "$tarball" "$checksum" --clobber
+          else
+            prerelease=()
+            case "$tag" in
+              *-*) prerelease=(--prerelease) ;;
+            esac
+            gh release create "$tag" "$tarball" "$checksum" \
+              --title "fennel-ls ${tag}" \
+              --generate-notes \
+              "${prerelease[@]}"
+          fi

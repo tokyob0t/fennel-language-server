@@ -24,7 +24,7 @@ else
 endif
 
 .PHONY: all clean test repl install docs docs-love2d ci selflint \
-	deps count testall check-deps check-docs check-lint-docs
+	deps count testall check-deps check-docs check-lint-docs release-artifacts
 
 all: $(EXE) docs/lints.md
 
@@ -114,6 +114,18 @@ check-lint-docs:
 	mkdir -p build/
 	$(FENNEL) $(FENNELFLAGS) tools/extract-lint-docs.fnl > build/lints.md
 	diff docs/lints.md build/lints.md
+
+release-artifacts: $(EXE)
+	@if [ -z "$(TAG)" ]; then \
+		echo "TAG is required, e.g. make release-artifacts TAG=0.2.5" >&2; \
+		exit 1; \
+	fi
+	rm -rf build/release
+	mkdir -p build/release/fennel-ls-$(TAG)
+	cp $(EXE) README.md LICENSE changelog.md build/release/fennel-ls-$(TAG)/
+	cp -r docs build/release/fennel-ls-$(TAG)/
+	tar -C build/release -czf build/release/fennel-ls-$(TAG).tar.gz fennel-ls-$(TAG)
+	cd build/release && shasum -a 256 fennel-ls-$(TAG).tar.gz > fennel-ls-$(TAG).sha256
 
 release:
 	$(FENNEL) $(FENNELFLAGS) tools/release.fnl
