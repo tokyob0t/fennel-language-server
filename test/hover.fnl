@@ -164,6 +164,30 @@ except that it sets a new message handler `msgh`.")
   ;        "```fnl\n{:= (λ [...] ...)}\n```")
   nil)
 
+(fn macro-config []
+  ;; the native macro loader reads from disk, so this one can't be preloaded
+  {:macro-path (.. (or (os.getenv :PWD) ".") "/test/fixtures/?.fnlm")})
+
+(fn test-macro-module []
+  ;; the docs are available while the call is still incomplete: the macro
+  ;; failed its assert-compile, so it never expanded, but the import bound it
+  ;; in the compiler's scope
+  (check {:main.fnl "(import-macros {: my-macro} :macros)
+                      (my-macro|)"}
+         "```fnl\n(my-macro x)\n```\n---\nA documented macro."
+         (macro-config))
+  ;; same through a namespaced import
+  (check {:main.fnl "(import-macros m :macros)
+                      (m.my-macro|)"}
+         "```fnl\n(m.my-macro x)\n```\n---\nA documented macro."
+         (macro-config))
+  ;; a call that does expand still reports the expansion
+  (check {:main.fnl "(import-macros {: my-macro} :macros)
+                      (my-macro| \"hi\")"}
+         #($:find "Macro expands to" 1 true)
+         (macro-config))
+  nil)
+
 (fn test-reader []
   ;; works in #
   (check "#(prin|t :hello)"
@@ -211,6 +235,7 @@ except that it sets a new message handler `msgh`.")
  : test-crash
  : test-multival
  : test-macro
+ : test-macro-module
  : test-reader
  : test-libraries
  : test-destructure}

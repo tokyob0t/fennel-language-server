@@ -1,0 +1,11 @@
+;; fennel-ls: macro-file
+
+(fn str? [x]
+  (= :string (type x)))
+
+(fn my-macro [x]
+  "A documented macro."
+  (assert-compile (str? x) "expected a string" x)
+  `(print ,x))
+
+{: my-macro}
