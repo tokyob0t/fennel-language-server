@@ -835,3 +835,31 @@ Instead, use:
 ```
 
 
+# deprecated-special
+## What it does
+Marks special forms and functions that Fennel or Lua have deprecated.
+
+## Why is this bad?
+Deprecated forms are kept for compatibility and may be removed. The newer equivalent is clearer and works across Lua versions.
+
+## Example
+```fnl
+
+(var x 1)
+
+(set-forcibly! x 10)
+
+```
+
+
+Instead, use:
+
+```fnl
+
+(var x 1)
+
+(set x 10)
+
+```
+
+

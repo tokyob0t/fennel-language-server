@@ -16,7 +16,7 @@ identifiers are declared / referenced in which places."
 
 (local print print)
 
-(local compiler-env (make-compiler-env))
+(var compiler-env (make-compiler-env))
 (local compiler-globals
   (let [pairs (case (getmetatable compiler-env)
                 {:__pairs mtpairs} mtpairs
@@ -25,7 +25,7 @@ identifiers are declared / referenced in which places."
 (set compiler-env._G._FENNEL_LS true)
 
 ;; FIXME: this is a workaround for https://dev.fennel-lang.org/ticket/51#ticket
-(set-forcibly! compiler-env (collect [k v ((. (getmetatable compiler-env) :__pairs) compiler-env)] k v))
+(set compiler-env (collect [k v ((. (getmetatable compiler-env) :__pairs) compiler-env)] k v))
 
 (local nil* (sym :nil))
 

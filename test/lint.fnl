@@ -517,6 +517,13 @@ module.field)"}
              (?. diagnostic :codeDescription :href)))
   nil)
 
+(fn test-deprecated-special []
+  (check "(var x 1) (set-forcibly! x 2)"
+    [{:code :deprecated-special
+      :message "set-forcibly! is deprecated; use `set`"}])
+  (assert-ok "(var x 1) (set x 2) x")
+  nil)
+
 {: test-unused
  : test-ampersand
  : test-unknown-module-field
@@ -540,4 +547,5 @@ module.field)"}
  : test-operator-values
  : test-re-export-module
  : test-lint-docs-link
+ : test-deprecated-special
  : test-plugins}
