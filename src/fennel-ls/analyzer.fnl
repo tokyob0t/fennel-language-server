@@ -194,6 +194,18 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
 
 
 (local {:metadata METADATA} (require :fennel.compiler))
+
+(λ find-macro [file name]
+  "Macros imported with import-macros or require-macros only live in the
+   compiler's scope, and only reach `macro-refs` once they expand. Looking them
+   up by name lets hover answer while the call is still incomplete."
+  (let [macro-table (?. file :scope :macros)
+        macro-fn (accumulate [t macro-table
+                              _ part (ipairs (utils.multi-sym-split name))]
+                   (if (= :table (type t)) (. t part)))]
+    (when (= :function (type macro-fn))
+      macro-fn)))
+
 ;; the options thing is getting out of hand
 (λ search [server file ast opts initialization-opts]
   "Find the definition of an ast.
@@ -218,12 +230,16 @@ initialization-opts: {:stack ?list[ast]
         document (search-document server document stack opts)
         _ (case (. file.macro-refs ast)
             ref {:binding ast :metadata (. METADATA ref)}
-            ;; We want to traverse at least one reference, even if stop-early is set.
-            ;; so we wan't just use the definitions
-            _ (case (. file.references ast)
-                ref (search-reference server file ref stack opts)
-                _ (case (. file.definitions ast)
-                    def (search-multival server file def.definition (stack-add-keys! stack def.keys) (or def.multival 1) opts))))))
+            ;; the macro may not have expanded yet: an incomplete call, or one
+            ;; that failed an assert-compile. the binding is still in scope.
+            _ (case (find-macro file (tostring ast))
+                macro-fn {:binding ast :metadata (. METADATA macro-fn)}
+                ;; We want to traverse at least one reference, even if stop-early is set.
+                ;; so we wan't just use the definitions
+                _ (case (. file.references ast)
+                    ref (search-reference server file ref stack opts)
+                    _ (case (. file.definitions ast)
+                        def (search-multival server file def.definition (stack-add-keys! stack def.keys) (or def.multival 1) opts)))))))
     (search-val server file ast (or initialization-opts.stack []) opts)))
 
 (λ find-local-definition [file name ?scope]

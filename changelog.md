@@ -3,6 +3,8 @@
 ### Bug Fixes
 * `unknown-module-field` no longer reports fields that are written into with
   `set` or `tset`: those tables have an open field set and can't be checked
+* Hover shows the signature and docstring of an imported macro while the call is
+  still incomplete, instead of going blank until the macro expands
 
 ### Changes
 * Lint reference documentation (`docs/lints.md`) is now generated and committed,
