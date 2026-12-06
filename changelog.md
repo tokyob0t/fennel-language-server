@@ -6,6 +6,8 @@
 * Lint diagnostics link to their entry in `docs/lints.md` via
   `codeDescription.href`
 * New lint `deprecated-special` for `(set-forcibly!)` and other deprecated forms
+* Complete fields inside the string of `(. obj :|)` and `(: obj :|)`, including
+  string methods for `(: "foo" :|)`
 
 ### Changes
 * `analyzer.search` stops after a fixed number of steps instead of looping

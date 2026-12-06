@@ -244,12 +244,50 @@ we support completionItem/resolve."
                   (table.insert results item))))))
         _ nil))
 
-    (case (destructure-source)
-      source (destructure-key-completions source)
-      _ (when symbol
-          (if (. file.definitions symbol)
-              (binding-completions)
-              (expression-completions))))
+    (fn string-field-target []
+      "When the cursor is in the field string of `(. object :field)` or
+       `(: object :field)`, return the object and the edit range."
+      (let [call (accumulate [?call nil _ parent (ipairs parents) &until ?call]
+                   (if (and (fennel.list? parent)
+                            (fennel.sym? (. parent 1))
+                            (or (= "." (tostring (. parent 1)))
+                                (= ":" (tostring (. parent 1)))))
+                     parent))]
+        (when (and call (>= (length call) 3))
+          (var start (- byte 1))
+          (while (and (> start 0)
+                      (not (: (file.text:sub start start) :match "[%s%(%)%[%]{}]")))
+            (set start (- start 1)))
+          (set start (+ start 1))
+          (let [first-char (file.text:sub start start)
+                prefix (if (= ":" first-char) ":"
+                           (= "\"" first-char) "\"")]
+            (when prefix
+              {:object (. call 2)
+               :range {:start (utils.byte->position file.text start server.position-encoding)
+                       :end position}
+               :prefix prefix})))))
+
+    (fn string-field-completions [{: object : range : prefix}]
+      (case (analyzer.search server file object {} {})
+        definition
+        (each [field def (navigate.iter-fields server definition)]
+          (when (utils.valid-sym-field? field)
+            (let [name (tostring field)
+                  insert (.. prefix name)
+                  item (format.completion-item-format server name def range :Field)]
+              (set item.insertText insert)
+              (set item.textEdit {:newText insert :range range})
+              (table.insert results item))))))
+
+    (case (string-field-target)
+      target (string-field-completions target)
+      _ (case (destructure-source)
+          source (destructure-key-completions source)
+          _ (when symbol
+              (if (. file.definitions symbol)
+                  (binding-completions)
+                  (expression-completions)))))
 
     (if server.client-capable-of-good-completions?
       {:itemDefaults {:editRange (if server.client-capable-of-insert-replace-completions?

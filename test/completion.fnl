@@ -443,6 +443,36 @@
 ;; (it "does not suggest special forms for the \"call\" position when a list isn't actually a call, ie destructuring assignment")
 ;; (it "only suggests tables for `ipairs` / begin work on type checking system")
 
+(fn test-string-field []
+  (check "(local t {:foo 1 :bar 2})
+          (. t :|)"
+    [{:label "foo" :kind kinds.Field :insertText ":foo"
+      :textEdit #(and (= ":foo" $.newText)
+                      (= 15 $.range.start.character)
+                      (= 16 $.range.end.character)
+                      (= 1 $.range.start.line))}
+     {:label "bar" :insertText ":bar"}]
+    [])
+  (check "(local t {:foo 1})
+          (. t \"|\")"
+    [{:label "foo" :insertText "\"foo"}]
+    [])
+  (check "(local t {:foo 1})
+          (: t :|)"
+    [{:label "foo" :insertText ":foo"}]
+    [])
+  (check "(: \"foo\" :|)"
+    [{:label "upper"} {:label "lower"} {:label "sub"}]
+    [])
+  (check "(local t {:foo 1})
+          (. t :f|)"
+    [{:label "foo" :insertText ":foo"
+      :textEdit #(and (= ":foo" $.newText)
+                      (= 15 $.range.start.character)
+                      (= 17 $.range.end.character))}]
+    [])
+  nil)
+
 {: test-basic
  : test-builtin
  : test-local-in-macro
@@ -452,6 +482,7 @@
  : test-destructure
  : test-destructure-keys
  : test-macro-module-fields
+ : test-string-field
  : test-no-completion
  : test-compiler-env
  : test-sym-ending-in-delimiter}
