@@ -8,6 +8,8 @@
 * New lint `deprecated-special` for `(set-forcibly!)` and other deprecated forms
 * Complete fields inside the string of `(. obj :|)` and `(: obj :|)`, including
   string methods for `(: "foo" :|)`
+* `fn`, `λ`, and `lambda` complete to a snippet with placeholders when the
+  client supports `snippetSupport`
 
 ### Changes
 * `analyzer.search` stops after a fixed number of steps instead of looping

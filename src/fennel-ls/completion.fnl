@@ -41,6 +41,11 @@ we support completionItem/resolve."
 (local compiler (require :fennel-ls.compiler))
 (local docs (require :fennel-ls.docs))
 
+(local snippets
+  {"fn" "fn ${1:name} [${2:args}] ${3:body}"
+   "λ" "λ [${1:args}] ${2:body}"
+   "lambda" "lambda [${1:args}] ${2:body}"})
+
 (λ module-definition [server module-name ?field]
   "Resolve a macro module's exported value, or one of its fields."
   (case (files.get-by-module server module-name true)
@@ -80,7 +85,15 @@ we support completionItem/resolve."
 
     (fn add-completion! [name definition ?kind]
       (when (and symbol (not= name (tostring symbol)))
-        (table.insert results (format.completion-item-format server name definition range ?kind))))
+        (let [item (format.completion-item-format server name definition range ?kind)
+              snippet (and server.client-capable-of-snippets? (. snippets (tostring name)))]
+          (when snippet
+            (set item.insertText snippet)
+            (set item.insertTextFormat 2)
+            ;; clients without itemDefaults.editRange get an explicit textEdit
+            (when item.textEdit
+              (set item.textEdit.newText snippet)))
+          (table.insert results item))))
 
     (fn add-completion-recursively! [name definition]
       "add the completion. also recursively adds the fields' completions"
