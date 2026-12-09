@@ -24,7 +24,11 @@ from upstream. It provides intelligent editing features for Fennel files.
   expand, completion of macro modules and macro keys, and signature help for
   macro calls.
 - **Completion** — destructuring keys from the value being destructured,
-  including macro modules named by `import-macros`.
+  including macro modules named by `import-macros`, and `fn`/`λ` skeletons for
+  clients with snippet support.
+- **Editor features** — `documentColor` and `colorPresentation` for
+  `love.graphics.setColor` and `love.graphics.setBackgroundColor`, so colors
+  can be edited in place.
 - **Documentation** — the generated lint reference (`docs/lints.md`) is
   committed and checked in CI, so links resolve when browsing the repository.
 - **Releases** — tagging a release runs the tests, builds the project, and
