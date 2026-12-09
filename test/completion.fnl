@@ -36,6 +36,9 @@
                      (or (= e.insertText nil)
                          (and (= (type e.insertText) :string) (= e.insertText c.insertText))
                          (and (= (type e.insertText) :function) (e.insertText c.insertText)))
+                     (or (= e.insertTextFormat nil)
+                         (and (= (type e.insertTextFormat) :number) (= e.insertTextFormat c.insertTextFormat))
+                         (and (= (type e.insertTextFormat) :function) (e.insertTextFormat c.insertTextFormat)))
                      (or (= e.documentation nil)
                          (let [c (if params.items (-> (client:completion-item-resolve c)
                                                       (. 1 :result))
@@ -55,14 +58,16 @@
                          (and (= (type e.textEdit) :function) (e.textEdit c.textEdit)))))
           i)))))
 
-(fn check [file-contents expected unexpected ?bad-completions? ?config]
+(fn check [file-contents expected unexpected ?bad-completions? ?config ?snippets?]
   (let [{: client : uri : cursor : text} (create-client file-contents (if (not ?bad-completions?)
                                                                           {:capabilities
                                                                            {:textDocument
                                                                             {:completion
                                                                              {:completionList
                                                                               {:itemDefaults
-                                                                               [:editRange :data]}}}}})
+                                                                               [:editRange :data]}
+                                                                              :completionItem
+                                                                              {:snippetSupport ?snippets?}}}}})
                                                                         ?config)
         [{:result ?result}] (client:completion uri
                               (or cursor
@@ -473,6 +478,31 @@
     [])
   nil)
 
+(fn test-snippets []
+  (check "(|)"
+    [{:label :fn
+      :insertText "fn ${1:name} [${2:args}] ${3:body}"
+      :insertTextFormat 2}
+     {:label :λ
+      :insertText "λ [${1:args}] ${2:body}"
+      :insertTextFormat 2}
+     {:label :lambda
+      :insertText "lambda [${1:args}] ${2:body}"
+      :insertTextFormat 2}]
+    []
+    nil
+    nil
+    true)
+  ;; without snippetSupport the item inserts its label verbatim
+  (check "(|)"
+    (fn [completions]
+      (let [item (accumulate [found nil _ c (ipairs completions.items) &until found]
+                   (if (= c.label :fn) c))]
+        (faith.= nil item.insertText)
+        (faith.= nil item.insertTextFormat)))
+    [])
+  nil)
+
 {: test-basic
  : test-builtin
  : test-local-in-macro
@@ -483,6 +513,7 @@
  : test-destructure-keys
  : test-macro-module-fields
  : test-string-field
+ : test-snippets
  : test-no-completion
  : test-compiler-env
  : test-sym-ending-in-delimiter}

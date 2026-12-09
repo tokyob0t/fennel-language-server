@@ -169,6 +169,7 @@ However, when not an option, fennel-ls will fall back to positionEncoding=\"utf-
           completion-item-defaults  (and (accumulate [found nil _ v (ipairs completion-item-defaults) &until found] (= v :editRange))
                                          (accumulate [found nil _ v (ipairs completion-item-defaults) &until found] (= v :data)))))
   (set server.client-capable-of-insert-replace-completions? (?. params :capabilities :textDocument :completion :completionItem :insertReplaceSupport))
+  (set server.client-capable-of-snippets? (?. params :capabilities :textDocument :completion :completionItem :snippetSupport))
   (set server.client-capable-of-pull-diagnostics? (or (?. params :capabilities :textDocument :diagnostic)
                                                       (not (?. params :capabilities :textDocument :publishDiagnostics))))
   (reload server))
