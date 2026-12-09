@@ -74,6 +74,18 @@
     (message.create-request (next-id! self) :textDocument/documentSymbol
      {:textDocument {:uri file}})))
 
+(fn document-color [self file]
+  (fennel-ls.handle-one-message self.server
+    (message.create-request (next-id! self) :textDocument/documentColor
+     {:textDocument {:uri file}})))
+
+(fn color-presentation [self file range color]
+  (fennel-ls.handle-one-message self.server
+    (message.create-request (next-id! self) :textDocument/colorPresentation
+     {: range
+      : color
+      :textDocument {:uri file}})))
+
 (fn signature-help [self file position]
   (fennel-ls.handle-one-message
     self.server
@@ -127,6 +139,8 @@
              : references
              : document-highlight
              : document-symbol
+             : document-color
+             : color-presentation
              : signature-help
              : rename
              : prepare-rename

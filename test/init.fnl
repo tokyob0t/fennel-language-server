@@ -16,6 +16,7 @@
        :test.string-processing
        :test.uri
        :test.capabilities
+       :test.color
        :test.settings
        :test.diagnostic
        :test.goto-definition

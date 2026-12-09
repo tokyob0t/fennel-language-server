@@ -10,6 +10,8 @@
   string methods for `(: "foo" :|)`
 * `fn`, `λ`, and `lambda` complete to a snippet with placeholders when the
   client supports `snippetSupport`
+* `documentColor` and `colorPresentation` expose the numeric arguments of
+  `(love.graphics.setColor ...)` and `setBackgroundColor` as editable swatches
 
 ### Changes
 * `analyzer.search` stops after a fixed number of steps instead of looping
