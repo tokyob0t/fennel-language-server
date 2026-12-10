@@ -213,26 +213,34 @@ we support completionItem/resolve."
                      (not (prefix:find "[.:]"))
                      (prefix:match "^[%a_]")
                      (position< insertion range.start))
-            (each [_ module (ipairs (list-modules server))]
-              (let [local-name (module-local-name module)]
-                (when (and (= prefix (local-name:sub 1 (length prefix)))
-                           (utils.valid-sym-field? local-name)
-                           (not (local-name:find "^%d"))
-                           (not (module-required? module))
-                           (not (analyzer.search-name-and-scope server file local-name scope)))
-                  (let [item (format.completion-item-format server local-name
-                                                             {:binding local-name}
-                                                             range
-                                                             :Module)]
-                    (set item.insertText local-name)
-                    (set item.textEdit {:newText local-name :range range})
-                    (set item.documentation nil)
-                    (set item.detail (.. "(require :" module ")"))
-                    (set item.additionalTextEdits
-                         [{:range {:start insertion :end insertion}
-                           :newText (.. "(local " local-name
-                                        " (require :" module "))\n")}])
-                    (table.insert results item)))))))))
+            (let [best {}]
+              ;; several patterns can expose the same local name; prefer the
+              ;; shortest module name (usually the canonical `require`)
+              (each [_ module (ipairs (list-modules server))]
+                (let [local-name (module-local-name module)]
+                  (when (and (= prefix (local-name:sub 1 (length prefix)))
+                             (utils.valid-sym-field? local-name)
+                             (not (local-name:find "^%d"))
+                             (not (module-required? module))
+                             (not (analyzer.search-name-and-scope server file local-name scope)))
+                    (let [current (. best local-name)]
+                      (when (or (not current)
+                                (< (length module) (length current)))
+                        (tset best local-name module))))))
+              (each [local-name module (pairs best)]
+                (let [item (format.completion-item-format server local-name
+                                                           {:binding local-name}
+                                                           range
+                                                           :Module)]
+                  (set item.insertText local-name)
+                  (set item.textEdit {:newText local-name :range range})
+                  (set item.documentation nil)
+                  (set item.detail (.. "(require :" module ")"))
+                  (set item.additionalTextEdits
+                       [{:range {:start insertion :end insertion}
+                         :newText (.. "(local " local-name
+                                      " (require :" module "))\n")}])
+                  (table.insert results item))))))))
 
     (fn expression-completions []
       (local seen-manglings {})

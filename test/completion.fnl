@@ -510,12 +510,14 @@
 (fn make-module-tree []
   (let [dir (os.tmpname)]
     (os.remove dir)
-    (os.execute (.. "mkdir -p \"" dir "/nested\" \"" dir "/pkg\" \"" dir "/mod\""))
+    (os.execute (.. "mkdir -p \"" dir "/nested\" \"" dir "/pkg\" \"" dir "/mod\" \"" dir "/fnl\""))
     (write-file! (.. dir "/top.fnl") "{}")
     (write-file! (.. dir "/nested/deep.fnl") "{}")
     (write-file! (.. dir "/pkg/init.fnl") "{}")
     (write-file! (.. dir "/json.fnl") "{}")
     (write-file! (.. dir "/mod/util.fnl") "{}")
+    ;; a nested duplicate: the canonical `json` must win over `fnl.json`
+    (write-file! (.. dir "/fnl/json.fnl") "{}")
     dir))
 
 (fn test-require []
