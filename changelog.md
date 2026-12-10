@@ -1,18 +1,25 @@
 # Changelog
 
+## 0.3.0 / 2026-12-10
+
+### Features
+* `require` completes module names from the project's `fennel-path`
+* Completion hides locals that are declared after the cursor
+* Hover over a table literal shows its rendered value, resolving symbols in it
+* Inlay hints show argument names at call sites from `fnl/arglist` metadata
+* Return values resolve through `if`/`when`/`case`, `and`/`or`, and nested calls
+* `setmetatable` `__index` chains are followed by hover, completion, and
+  goto-definition
+* `pcall` results resolve their success values: `(local (ok v) (pcall f))`
+  hovers `v` as the return value of `f`
+
+### Changes
+* Analyzer searches are cached per file and invalidated when the file is
+  recompiled
+
 ## 0.2.6 / 2026-12-09
 
 ### Features
-* `pcall` results resolve their success values: `(local (ok v) (pcall f))`
-  hovers `v` as the return value of `f`
-* Follow `setmetatable` `__index` chains for hover, completion, and
-  goto-definition
-* Return values resolve through `if`/`when`/`case`, `and`/`or`, and nested
-  calls
-* Complete module names inside `(require :|)` from the project's `fennel-path`
-* Stop suggesting locals that are declared after the cursor
-* Hover over a table literal shows its rendered value, resolving symbols in it
-* Inlay hints show argument names at call sites from `fnl/arglist` metadata
 * Track fields assigned with `(set t.k v)` and `(tset t :k v)`, so hover,
   goto-definition, and completion follow `t.k`
 * Lint diagnostics link to their entry in `docs/lints.md` via
@@ -28,8 +35,6 @@
   `flsproject.fnl`
 
 ### Changes
-* Analyzer searches are cached per file and invalidated when the file is
-  recompiled
 * Project configuration can live in `.flsproject.fnl`; `flsproject.fnl` is
   still supported, and the dotfile wins when both exist
 * CLI errors are actionable: unknown options, a missing `--config` value, an

@@ -68,18 +68,18 @@ Upstream `107fd29` (2026-10-19), 223 commits ahead of the 2025-02-15 snapshot.
 What exists today, so we do not re-plan it: completion, hover, signature help,
 goto-definition, documentHighlight, references (local scope), documentSymbol,
 rename (local symbols), code actions (lint fixes + expand macro), pull
-diagnostics, `--fix`, `--config`, plugin lints, 23 lints, docsets.
+diagnostics, `--fix`, `--config`, plugin lints, 24 lints, docsets,
+`documentColor`, inlay hints, and opt-in `fnlfmt` formatting.
 
 ## Status
 
-Completed: **F1.5**, **F1.6**, **F1.7**, **F2.5**, **F2.7**, **F2.8**, **F3.6**,
-**F3.10**, **F4.1**, **F4.2**, **F4.4**, **F4.5**, **F4.6**, **F5.1**, **F5.5**.
+Completed: **F1.5**, **F1.6**, **F1.7**, **F2.1**, **F2.2**, **F2.3**, **F2.4**,
+**F2.5**, **F2.7**, **F2.8**, **F3.6**, **F3.10**, **F4.1**, **F4.2**, **F4.3**,
+**F4.4**, **F4.5**, **F4.6**, **F4.7**, **F5.1**, **F5.5**.
 
-Partial: **F2.2** — the analyzer budget is configurable; the search cache is not
-implemented. **F5.2** — `.flsproject.fnl` is discovered; XDG and
-parent-directory discovery are not. **F5.4** — tag-driven releases publish a
-portable tarball and checksum; the per-OS matrix and native binaries are not
-done.
+Partial: **F5.2** — `.flsproject.fnl` is discovered; XDG and parent-directory
+discovery are not. **F5.4** — tag-driven releases publish a portable tarball and
+checksum; the per-OS matrix and native binaries are not done.
 
 Completed beyond the roadmap: macro hover, macro completions, macro signature
 help, destructuring key completions, the committed lint reference, CI, branch
