@@ -75,7 +75,7 @@ diagnostics, `--fix`, `--config`, plugin lints, 24 lints, docsets,
 
 Completed: **F1.5**, **F1.6**, **F1.7**, **F2.1**, **F2.2**, **F2.3**, **F2.4**,
 **F2.5**, **F2.7**, **F2.8**, **F3.6**, **F3.10**, **F4.1**, **F4.2**, **F4.3**,
-**F4.4**, **F4.5**, **F4.6**, **F4.7**, **F5.1**, **F5.5**.
+**F4.4**, **F4.5**, **F4.6**, **F4.7**, **F4.9**, **F5.1**, **F5.5**.
 
 Partial: **F5.2** — `.flsproject.fnl` is discovered; XDG and parent-directory
 discovery are not. **F5.4** — tag-driven releases publish a portable tarball and
@@ -171,6 +171,7 @@ legacy codebase.
 | F3.8 | `feat(lint): Lua-version gating` | [#66](https://todo.sr.ht/~xerool/fennel-ls/66), [#95](https://todo.sr.ht/~xerool/fennel-ls/95) — no `bit` ops on 5.1, no 5.5-only forms on 5.4 | M | — |
 | F3.9 | `feat(code-action): action framework` | [#64](https://todo.sr.ht/~xerool/fennel-ls/64) — non-quickfix actions: insert missing args, rewrite `do` as `let`, expand all macros | L | — |
 | F3.10 | `docs(lints): link diagnostics to docs` | [#47](https://todo.sr.ht/~xerool/fennel-ls/47) — `codeDescription.href` pointing at `docs/lints.md` | S | — |
+| F3.11 | `feat(code-action): import unknown symbol` | Offer a require for an unknown top-level identifier | M | F1.2 |
 
 **Design notes**
 
@@ -199,6 +200,7 @@ finished.
 | F4.6 | `feat(hover): table values, not AST` | Show `{:a 1 :b 2}` instead of the raw node, with a one-line summary | M | — |
 | F4.7 | `feat(hover): pcall return values` | [#79](https://todo.sr.ht/~xerool/fennel-ls/79) — hover `(pcall f)` shows `ok, ...` | S | F2.3 |
 | F4.8 | `feat(docsets): return value docs` | [#76](https://todo.sr.ht/~xerool/fennel-ls/76) — types flow into hover and completion | M | — |
+| F4.9 | `feat(completion): auto-import modules` | Completing a module name inserts `(local mod (require :mod))` at the top of the file | M | — |
 
 ---
 

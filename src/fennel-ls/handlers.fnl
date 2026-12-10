@@ -281,6 +281,8 @@ Every time the client sends a message, it gets handled by a function in the corr
   (set file.open? true))
 
 (λ notifications.textDocument/didSave [server _send {:textDocument {: uri}}]
+  (set server.module-list nil)
+  (set server.module-list-key nil)
   (when (utils.endswith uri "flsproject.fnl")
     (config.reload server))
   ;; TODO recompute for files when macro is changed

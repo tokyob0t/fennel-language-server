@@ -61,7 +61,7 @@ we support completionItem/resolve."
           (icollect [line (output:gmatch "[^\n]+")] line))
         [])))
 
-(λ list-modules [server]
+(λ compute-modules [server]
   "Enumerate the modules reachable through `fennel-path`. Patterns without a
    `?` placeholder cannot name a module and are skipped."
   (let [root (if server.root-uri (uri->path server.root-uri) "")
@@ -92,6 +92,16 @@ we support completionItem/resolve."
                     (set (. seen module) true)
                     (table.insert modules module))))))))
     modules))
+
+(λ list-modules [server]
+  "Cached list of modules; invalidated on config reload and on save."
+  (let [key (.. (or server.root-uri "") "|" server.configuration.fennel-path)]
+    (if (and (= key server.module-list-key) server.module-list)
+        server.module-list
+        (let [modules (compute-modules server)]
+          (set server.module-list-key key)
+          (set server.module-list modules)
+          modules))))
 
 (λ module-definition [server module-name ?field]
   "Resolve a macro module's exported value, or one of its fields."
@@ -170,6 +180,60 @@ we support completionItem/resolve."
                            (utils.get-ast-info binding :bytestart))]
         (and bytestart (> bytestart byte))))
 
+    (fn position< [a b]
+      (or (< a.line b.line)
+          (and (= a.line b.line) (< a.character b.character))))
+
+    (fn module-local-name [module]
+      (or (module:match "([^.]+)$") module))
+
+    (fn module-required? [module]
+      (accumulate [found false _ form (ipairs file.ast) &until found]
+        (and (fennel.list? form)
+             (fennel.sym? (. form 1))
+             (or (= "require" (tostring (. form 1)))
+                 (= "include" (tostring (. form 1))))
+             (= module (. form 2)))))
+
+    (fn import-insertion-position []
+      "Insert before the first top-level form, so leading comments stay on top."
+      (case (utils.get-ast-info (. file.ast 1) :bytestart)
+        bytestart (utils.byte->position file.text bytestart server.position-encoding)
+        _ {:line 0 :character 0}))
+
+    (fn auto-import-completions []
+      (when (and server.configuration.auto-import
+                 symbol
+                 (not file.macro-file?)
+                 (not in-call-position?))
+        (let [raw (tostring symbol)
+              prefix (if (utils.endswith raw "|") (raw:sub 1 -2) raw)
+              insertion (import-insertion-position)]
+          (when (and (not= "" prefix)
+                     (not (prefix:find "[.:]"))
+                     (prefix:match "^[%a_]")
+                     (position< insertion range.start))
+            (each [_ module (ipairs (list-modules server))]
+              (let [local-name (module-local-name module)]
+                (when (and (= prefix (local-name:sub 1 (length prefix)))
+                           (utils.valid-sym-field? local-name)
+                           (not (local-name:find "^%d"))
+                           (not (module-required? module))
+                           (not (analyzer.search-name-and-scope server file local-name scope)))
+                  (let [item (format.completion-item-format server local-name
+                                                             {:binding local-name}
+                                                             range
+                                                             :Module)]
+                    (set item.insertText local-name)
+                    (set item.textEdit {:newText local-name :range range})
+                    (set item.documentation nil)
+                    (set item.detail (.. "(require :" module ")"))
+                    (set item.additionalTextEdits
+                         [{:range {:start insertion :end insertion}
+                           :newText (.. "(local " local-name
+                                        " (require :" module "))\n")}])
+                    (table.insert results item)))))))))
+
     (fn expression-completions []
       (local seen-manglings {})
       (each [_ global* (ipairs file.allowed-globals)]
@@ -219,7 +283,8 @@ we support completionItem/resolve."
                _ (do
                    (io.stderr:write "BAD!!!! undocumented special: " (tostring special) "\n")
                    {:label special}))))
-        (set scope scope.parent)))
+        (set scope scope.parent))
+      (auto-import-completions))
 
     (fn binding-completions []
       "completions when you're writing a destructure pattern. We suggest identifiers which are unknown"
