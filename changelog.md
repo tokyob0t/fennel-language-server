@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.2.6 / 2026-12-09
+
 ### Features
 * Track fields assigned with `(set t.k v)` and `(tset t :k v)`, so hover,
   goto-definition, and completion follow `t.k`
