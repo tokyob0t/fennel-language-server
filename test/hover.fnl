@@ -259,6 +259,14 @@ except that it sets a new message handler `msgh`.")
     (check source nil {:search-step-limit 5}))
   nil)
 
+(fn test-table-values []
+  (check "(print |{:a 1 :b 2})" "```fnl\n{:a 1 :b 2}\n```")
+  (check "(print |[1 2 3])" "```fnl\n[1 2 3]\n```")
+  ;; symbols are resolved; nested tables stay summarized
+  (check "(local t {:a 1})\n(print |{:x t :y 2})"
+         "```fnl\n{:x {...} :y 2}\n```")
+  nil)
+
 {: test-literals
  : test-builtins
  : test-globals
@@ -273,4 +281,5 @@ except that it sets a new message handler `msgh`.")
  : test-libraries
  : test-destructure
  : test-mutation
- : test-search-step-limit}
+ : test-search-step-limit
+ : test-table-values}

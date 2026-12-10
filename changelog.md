@@ -5,6 +5,7 @@
 ### Features
 * Complete module names inside `(require :|)` from the project's `fennel-path`
 * Stop suggesting locals that are declared after the cursor
+* Hover over a table literal shows its rendered value, resolving symbols in it
 * Track fields assigned with `(set t.k v)` and `(tset t :k v)`, so hover,
   goto-definition, and completion follow `t.k`
 * Lint diagnostics link to their entry in `docs/lints.md` via

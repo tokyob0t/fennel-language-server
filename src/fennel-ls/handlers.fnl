@@ -150,18 +150,23 @@ Every time the client sends a message, it gets handled by a function in the corr
 (λ requests.textDocument/hover [server _send {: position :textDocument {: uri}}]
   (let [file (files.get-by-uri server uri)
         byte (utils.position->byte file.text position server.position-encoding)]
-    (case-try (analyzer.find-symbol server file byte)
-      (symbol parents) (analyzer.search server file symbol {} {: byte})
-      {:indeterminate nil &as result}
-      (let [opts {:macroexpansion (case-try parents
-                                            (where [[(= symbol) &as parent]])
-                                            file.macro-calls
-                                            {parent expansion}
-                                            (fennel.view expansion)
-                                            (catch _ nil))}]
-        {:contents (formatter.hover-format server (tostring symbol) result opts)
-         :range (message.ast->range server file symbol)})
-      (catch _ nil))))
+    (or
+      (case-try (analyzer.find-symbol server file byte)
+        (symbol parents) (analyzer.search server file symbol {} {: byte})
+        {:indeterminate nil &as result}
+        (let [opts {:macroexpansion (case-try parents
+                                              (where [[(= symbol) &as parent]])
+                                              file.macro-calls
+                                              {parent expansion}
+                                              (fennel.view expansion)
+                                              (catch _ nil))}]
+          {:contents (formatter.hover-format server (tostring symbol) result opts)
+           :range (message.ast->range server file symbol)})
+        (catch _ nil))
+      (case (analyzer.find-table server file byte)
+        table-ast
+        {:contents (formatter.hover-format server "" {:definition table-ast :file file})
+         :range (message.ast->range server file table-ast)}))))
 
 (λ requests.textDocument/documentSymbol [server _send {:textDocument {: uri}}]
   (let [file (files.get-by-uri server uri)

@@ -38,7 +38,7 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
 {:binding z :definition y}, referring to the `(local z y)` binding.
 "
 
-(local {: sym? : multi-sym? : list? : sequence? : varg?} (require :fennel))
+(local {: sym? : multi-sym? : list? : sequence? : varg? : table?} (require :fennel))
 (local {: get-ast-info &as utils} (require :fennel-ls.utils))
 (local files (require :fennel-ls.files))
 (local docs (require :fennel-ls.docs))
@@ -336,6 +336,21 @@ initialization-opts: {:stack ?list[ast]
     (fcollect [i 1 (length parents)]
       (. parents (- (length parents) i -1)))))
 
+(λ find-table [server file byte]
+  "Find the innermost table literal that contains `byte`."
+  (compiler.compile server file)
+  (var found nil)
+  (fn walk [ast]
+    (when (and (or (list? ast) (table? ast)) (contains? ast byte))
+      (when (table? ast)
+        (set found ast))
+      (each [key value (pairs ast)]
+        (walk key)
+        (walk value))))
+  (each [_ form (ipairs file.ast)]
+    (walk form))
+  found)
+
 (λ find-document-symbols [server file]
   "Find all the symbols defined in the file
 
@@ -397,6 +412,7 @@ returns the called symbol and the number of the argument closest to byte"
       (search server file symbol {:stop-early? true} {:byte ?byte})))
 
 {: find-symbol
+ : find-table
  : find-document-symbols
  : find-nearest-call
  : find-nearest-definition
