@@ -139,12 +139,69 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
                               (= tbl file.module)
                               (not (?. file :mutable-tables tbl)))})))
 
+(fn nil-result? [result]
+  (and result
+       (sym? result.definition)
+       (= "nil" (tostring result.definition))))
+
+(fn combine-results [results]
+  "Combine the results of mutually exclusive branches. Identical values win;
+   anything else is indeterminate."
+  (let [known []]
+    (var unknown? false)
+    (each [_ result (ipairs results)]
+      (if (or (not result) (nil-result? result))
+          nil
+          result.indeterminate
+          (set unknown? true)
+          (table.insert known result)))
+    (if unknown?
+        {:indeterminate true}
+        (= 0 (length known))
+        nil
+        (let [first (. known 1)]
+          (if (accumulate [same true _ result (ipairs known) &until (not same)]
+                (and same (rawequal result first)))
+              first
+              {:indeterminate true})))))
+
+(fn search-if [server file call stack multival opts]
+  (let [branches []
+        len (length call)]
+    ;; then/elseif results are at 3, 5, ...; an even length has a final else
+    (var i 3)
+    (while (< i len)
+      (table.insert branches (. call i))
+      (set i (+ i 2)))
+    (when (= 0 (% len 2))
+      (table.insert branches (. call len)))
+    (let [results []]
+      (each [_ branch (ipairs branches)]
+        (case (search-multival server file branch stack multival opts)
+          result (table.insert results result)))
+      (combine-results results))))
+
+(fn search-or [server file call stack multival opts]
+  (let [results []]
+    (each [i expr (ipairs call)]
+      (when (> i 1)
+        (case (search-multival server file expr stack multival opts)
+          result (table.insert results result))))
+    (combine-results results)))
+
 (λ search-list [server file call stack multival opts]
   (let [head (. call 1)]
     (if (sym? head)
       (case (tostring head)
         (where (or :do :let))
         (search-multival server file (. call (length call)) stack multival opts)
+        :if
+        (search-if server file call stack multival opts)
+        :and
+        (if (> (length call) 1)
+            (search-multival server file (. call (length call)) stack multival opts))
+        :or
+        (search-or server file call stack multival opts)
         :values
         (let [len (- (length call) 1)]
           (if (< multival len)

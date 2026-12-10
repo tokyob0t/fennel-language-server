@@ -3,6 +3,8 @@
 ## 0.2.6 / 2026-12-09
 
 ### Features
+* Return values resolve through `if`/`when`/`case`, `and`/`or`, and nested
+  calls
 * Complete module names inside `(require :|)` from the project's `fennel-path`
 * Stop suggesting locals that are declared after the cursor
 * Hover over a table literal shows its rendered value, resolving symbols in it

@@ -267,6 +267,25 @@ except that it sets a new message handler `msgh`.")
          "```fnl\n{:x {...} :y 2}\n```")
   nil)
 
+(fn test-call-returns []
+  (check "(fn f [] {:a 1})\n(local x (f))\nx|" "```fnl\n{:a 1}\n```")
+  (check "(fn f [] (if true {:a 1} nil))\n(local x (f))\nx|"
+         "```fnl\n{:a 1}\n```")
+  (check "(fn f [] (when true {:a 1}))\n(local x (f))\nx|"
+         "```fnl\n{:a 1}\n```")
+  (check "(fn f [] (or nil {:a 1}))\n(local x (f))\nx|"
+         "```fnl\n{:a 1}\n```")
+  (check "(fn f [] (and true {:a 1}))\n(local x (f))\nx|"
+         "```fnl\n{:a 1}\n```")
+  (check "(fn f [] (case 1 1 {:a 1} _ nil))\n(local x (f))\nx|"
+         "```fnl\n{:a 1}\n```")
+  ;; nested calls
+  (check "(fn f [] {:a 1})\n(fn g [] (f))\n(local x (g))\nx.a|"
+         "```fnl\n1\n```")
+  ;; branches that disagree stay unknown
+  (check "(fn f [] (if true {:a 1} {:b 2}))\n(local x (f))\nx|" nil)
+  nil)
+
 {: test-literals
  : test-builtins
  : test-globals
@@ -282,4 +301,5 @@ except that it sets a new message handler `msgh`.")
  : test-destructure
  : test-mutation
  : test-search-step-limit
- : test-table-values}
+ : test-table-values
+ : test-call-returns}
