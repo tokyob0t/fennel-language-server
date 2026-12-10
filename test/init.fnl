@@ -17,6 +17,7 @@
        :test.uri
        :test.capabilities
        :test.color
+       :test.formatting
        :test.settings
        :test.diagnostic
        :test.goto-definition

@@ -37,7 +37,9 @@ to server.configuration. Every other use case should be read-only."
    :libraries (option {} docs.validate-libraries)
    :compiler-instruction-limit (option -1)
    :plugins (option [])
-   :extra-globals (option "")})
+   :extra-globals (option "")
+   :fnlfmt (option false)
+   :fnlfmt-command (option "fnlfmt")})
 
 (fn extend-path [?root extra]
   (if (not= (type extra) :string) ?root

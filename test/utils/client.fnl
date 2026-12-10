@@ -86,6 +86,12 @@
       : color
       :textDocument {:uri file}})))
 
+(fn formatting [self file]
+  (fennel-ls.handle-one-message self.server
+    (message.create-request (next-id! self) :textDocument/formatting
+     {:textDocument {:uri file}
+      :options {:tabSize 2 :insertSpaces true}})))
+
 (fn signature-help [self file position]
   (fennel-ls.handle-one-message
     self.server
@@ -141,6 +147,7 @@
              : document-symbol
              : document-color
              : color-presentation
+             : formatting
              : signature-help
              : rename
              : prepare-rename

@@ -67,6 +67,8 @@ to indicate where the project root is located.
  :libraries {}
  :plugins []
  :extra-globals ""
+ :fnlfmt false
+ :fnlfmt-command "fnlfmt"
  :lints {:unused-definition true
          :unknown-module-field true
          :unnecessary-method true
@@ -115,6 +117,12 @@ to indicate where the project root is located.
 
 - `pluigns`: List of files which will be loaded as plugins. See the
   [linting documentation](linting.md) for details about how to write plugins.
+
+- `fnlfmt`: Opt-in whole-document formatting. When `true`, fennel-ls pipes the
+  buffer through `fnlfmt-command` (default `"fnlfmt"`) and replaces the document
+  with its output. The server does nothing when the command is missing or exits
+  non-zero, and the formatting capability is only advertised when this is
+  enabled.
 
 ## USAGE
 

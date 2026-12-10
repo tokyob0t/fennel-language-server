@@ -12,6 +12,7 @@ Every time the client sends a message, it gets handled by a function in the corr
 (local analyzer  (require :fennel-ls.analyzer))
 (local formatter (require :fennel-ls.formatter))
 (local colors    (require :fennel-ls.color))
+(local formatting (require :fennel-ls.formatting))
 (local utils     (require :fennel-ls.utils))
 (local fennel    (require :fennel))
 
@@ -49,7 +50,8 @@ Every time the client sends a message, it gets handled by a function in the corr
          ;; :codeLensProvider nil
          ;; :documentLinkProvider nil
          :colorProvider {:workDoneProgress false}
-         ;; :documentFormattingProvider {:workDoneProgress false}
+         :documentFormattingProvider (when server.configuration.fnlfmt
+                                       {:workDoneProgress false})
          ;; :documentRangeFormattingProvider nil
          ;; :documentOnTypeFormattingProvider nil
          :renameProvider {:workDoneProgress false
@@ -173,6 +175,10 @@ Every time the client sends a message, it gets handled by a function in the corr
 (λ requests.textDocument/colorPresentation [server _send {:textDocument {: uri} :range range :color color}]
   (let [file (files.get-by-uri server uri)]
     (colors.color-presentations server file range color)))
+
+(λ requests.textDocument/formatting [server _send {:textDocument {: uri}}]
+  (let [file (files.get-by-uri server uri)]
+    (formatting.format server file)))
 
 (set {:textDocument/completion requests.textDocument/completion
       :completionItem/resolve requests.completionItem/resolve}
