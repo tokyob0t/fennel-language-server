@@ -549,6 +549,18 @@
     (os.execute (.. "rm -rf \"" dir "\"")))
   nil)
 
+(fn test-scope-visibility []
+  (check "(local early 1)\n|\n(local late 2)"
+    [:early]
+    [:late])
+  (check "(let [inner 1]\n  |)\n(local outer 2)"
+    [:inner]
+    [:outer])
+  (check "(fn recursive [n] n)\n(|)"
+    [:recursive]
+    [])
+  nil)
+
 {: test-basic
  : test-builtin
  : test-local-in-macro
@@ -561,6 +573,7 @@
  : test-string-field
  : test-snippets
  : test-require
+ : test-scope-visibility
  : test-no-completion
  : test-compiler-env
  : test-sym-ending-in-delimiter}
