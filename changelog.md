@@ -14,6 +14,9 @@
   `(love.graphics.setColor ...)` and `setBackgroundColor` as editable swatches
 
 ### Changes
+* CLI errors are actionable: unknown options, a missing `--config` value, an
+  empty `--lint`/`--fix` file list, and unreadable files print `fennel-ls: ...`
+  instead of a traceback
 * `analyzer.search` stops after a fixed number of steps instead of looping
   forever on self-referential definitions
 * Documented the fork's upstream-sync, release, and patch workflow in

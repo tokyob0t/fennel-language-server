@@ -13,12 +13,14 @@ This module has high level helpers for creating/getting \"file\" objects."
     _ (case uri
         :stdin (let [text (io.read :*a)]
                  (setmetatable {: uri : text} file-mt))
-        _ (case (io.open (uri->path uri) "r")
-            file (let [text (file:read :*a)]
-                   (when (not text)
-                     (error (.. "could not read file:" (uri->path uri))))
-                   (file:close)
-                   (setmetatable {: uri : text} file-mt))))))
+        _ (let [path (uri->path uri)
+                file (io.open path "r")]
+            (when file
+              (let [text (file:read :*a)]
+                (file:close)
+                (if text
+                    (setmetatable {: uri : text} file-mt)
+                    (error (.. "could not read file: " path) 0))))))))
 
 (λ get-by-uri [server uri]
   (or (. server.files uri)
