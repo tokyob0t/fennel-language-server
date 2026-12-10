@@ -20,7 +20,8 @@
   empty `--lint`/`--fix` file list, and unreadable files print `fennel-ls: ...`
   instead of a traceback
 * `analyzer.search` stops after a fixed number of steps instead of looping
-  forever on self-referential definitions
+  forever on self-referential definitions; the budget is configurable with
+  `:search-step-limit` (`-1` disables it)
 * Documented the fork's upstream-sync, release, and patch workflow in
   `docs/fork.md`
 

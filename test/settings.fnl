@@ -1,4 +1,5 @@
 (local faith (require :faith))
+(local config (require :fennel-ls.config))
 (local {: create-client} (require :test.utils))
 
 (fn test-path []
@@ -98,9 +99,15 @@
   nil)
     
 
+(fn test-search-step-limit-setting []
+  (faith.= 1000 (. (config.make-configuration {} (fn [_] nil)) :search-step-limit))
+  (faith.= 5 (. (config.make-configuration {:search-step-limit 5} (fn [_] nil)) :search-step-limit))
+  nil)
+
 {: test-path
  : test-extra-globals
  : test-lints
  : test-config-validation
  : test-editing-settings
- : test-infinite-macro}
+ : test-infinite-macro
+ : test-search-step-limit-setting}

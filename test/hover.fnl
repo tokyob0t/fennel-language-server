@@ -251,6 +251,14 @@ except that it sets a new message handler `msgh`.")
          "```fnl\n2\n```")
   nil)
 
+(fn test-search-step-limit []
+  ;; cyclic field definitions resolve by default...
+  (let [source "(local a {})\n(local b {:a a})\n(set a.b b)\na.b.a.b.a.b.a.b.a.b|"]
+    (check source "```fnl\n{:a {...}}\n```")
+    ;; ...and are abandoned when the budget is too small
+    (check source nil {:search-step-limit 5}))
+  nil)
+
 {: test-literals
  : test-builtins
  : test-globals
@@ -264,4 +272,5 @@ except that it sets a new message handler `msgh`.")
  : test-reader
  : test-libraries
  : test-destructure
- : test-mutation}
+ : test-mutation
+ : test-search-step-limit}
