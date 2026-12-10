@@ -10,6 +10,7 @@ to server.configuration. Every other use case should be read-only."
 
 (local files (require :fennel-ls.files))
 (local docs (require :fennel-ls.docs))
+(local macro-imports (require :fennel-ls.macro-imports))
 (local utils (require :fennel-ls.utils))
 (local lint (require :fennel-ls.lint))
 (local message (require :fennel-ls.message))
@@ -180,7 +181,8 @@ However, when not an option, fennel-ls will fall back to positionEncoding=\"utf-
       #(table.insert server.queue (message.show-message $1 :WARN))))
   (docs.reload server)
   (set server.module-list nil)
-  (set server.module-list-key nil))
+  (set server.module-list-key nil)
+  (macro-imports.invalidate! server))
 
 (λ initialize [server params]
   (set server.queue [])

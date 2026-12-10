@@ -21,6 +21,7 @@
        :test.formatting
        :test.docsets
        :test.inlay-hints
+       :test.macro-imports
        :test.settings
        :test.diagnostic
        :test.goto-definition

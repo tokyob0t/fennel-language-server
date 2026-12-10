@@ -10,6 +10,7 @@ Every time the client sends a message, it gets handled by a function in the corr
 (local files     (require :fennel-ls.files))
 (local config    (require :fennel-ls.config))
 (local analyzer  (require :fennel-ls.analyzer))
+(local macro-imports (require :fennel-ls.macro-imports))
 (local formatter (require :fennel-ls.formatter))
 (local colors    (require :fennel-ls.color))
 (local formatting (require :fennel-ls.formatting))
@@ -273,6 +274,8 @@ Every time the client sends a message, it gets handled by a function in the corr
 (λ notifications.textDocument/didChange [server _send {: contentChanges :textDocument {: uri}}]
   (let [file (files.get-by-uri server uri)
         file (files.set-uri-contents server uri (utils.apply-changes file.text contentChanges server.position-encoding))]
+    (when (macro-imports.macro-file? file)
+      (macro-imports.invalidate-uri! server uri))
     (push-diagnostics server file)))
 
 (λ notifications.textDocument/didOpen [server _send {:textDocument {: text : uri}}]
@@ -283,6 +286,10 @@ Every time the client sends a message, it gets handled by a function in the corr
 (λ notifications.textDocument/didSave [server _send {:textDocument {: uri}}]
   (set server.module-list nil)
   (set server.module-list-key nil)
+  (let [file (files.get-by-uri server uri)]
+    (when (or (and file (macro-imports.macro-file? file))
+              (utils.endswith uri "flsproject.fnl"))
+      (macro-imports.invalidate! server)))
   (when (utils.endswith uri "flsproject.fnl")
     (config.reload server))
   ;; TODO recompute for files when macro is changed

@@ -75,7 +75,7 @@ diagnostics, `--fix`, `--config`, plugin lints, 24 lints, docsets,
 
 Completed: **F1.5**, **F1.6**, **F1.7**, **F2.1**, **F2.2**, **F2.3**, **F2.4**,
 **F2.5**, **F2.7**, **F2.8**, **F3.6**, **F3.10**, **F4.1**, **F4.2**, **F4.3**,
-**F4.4**, **F4.5**, **F4.6**, **F4.7**, **F4.9**, **F5.1**, **F5.5**.
+**F4.4**, **F4.5**, **F4.6**, **F4.7**, **F4.9**, **F4.10**, **F5.1**, **F5.5**.
 
 Partial: **F5.2** — `.flsproject.fnl` is discovered; XDG and parent-directory
 discovery are not. **F5.4** — tag-driven releases publish a portable tarball and
@@ -201,6 +201,7 @@ finished.
 | F4.7 | `feat(hover): pcall return values` | [#79](https://todo.sr.ht/~xerool/fennel-ls/79) — hover `(pcall f)` shows `ok, ...` | S | F2.3 |
 | F4.8 | `feat(docsets): return value docs` | [#76](https://todo.sr.ht/~xerool/fennel-ls/76) — types flow into hover and completion | M | — |
 | F4.9 | `feat(completion): auto-import modules` | Completing a module name inserts `(local mod (require :mod))` at the top of the file | M | — |
+| F4.10 | `feat(completion): auto-import macros` | Completing a macro name inserts `(import-macros {: macro} :mod)` at the top; exports are cached and refreshed on change | M | — |
 
 ---
 
