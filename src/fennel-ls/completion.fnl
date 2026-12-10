@@ -40,11 +40,58 @@ we support completionItem/resolve."
 (local navigate (require :fennel-ls.navigate))
 (local compiler (require :fennel-ls.compiler))
 (local docs (require :fennel-ls.docs))
+(local {: uri->path} (require :fennel-ls.uri))
 
 (local snippets
   {"fn" "fn ${1:name} [${2:args}] ${3:body}"
    "λ" "λ [${1:args}] ${2:body}"
    "lambda" "lambda [${1:args}] ${2:body}"})
+
+(fn shell-quote [str]
+  (.. "'" (str:gsub "'" "'\\''") "'"))
+
+(fn files-under [directory name]
+  "Files below `directory` whose name matches the shell pattern `*name`."
+  (let [pipe (io.popen (.. "find " (shell-quote directory)
+                           " -type f -name " (shell-quote (.. "*" name))
+                           " 2>/dev/null"))]
+    (if pipe
+        (let [output (pipe:read :*a)
+              _ (pipe:close)]
+          (icollect [line (output:gmatch "[^\n]+")] line))
+        [])))
+
+(λ list-modules [server]
+  "Enumerate the modules reachable through `fennel-path`. Patterns without a
+   `?` placeholder cannot name a module and are skipped."
+  (let [root (if server.root-uri (uri->path server.root-uri) "")
+        modules []
+        seen {}]
+      (each [segment (server.configuration.fennel-path:gmatch "[^;]+")]
+        (let [question (segment:find "?" 1 true)]
+          (when question
+            (let [prefix (segment:sub 1 (- question 1))
+                  suffix (segment:sub (+ question 1))
+                  directory (if (= "" prefix)
+                                root
+                                (utils.path-join root prefix))
+                  base (or (suffix:match "([^/\\]+)$") "")
+                  name (if (= "" base) "*" (.. "*" base))]
+              (each [_ path (ipairs (files-under directory name))]
+                (let [relative (-?> path
+                                    (: :sub (+ 1 (length directory)))
+                                    (: :gsub "^[\\/]+" ""))
+                      module (and relative
+                                  (utils.endswith relative suffix)
+                                  (-> (relative:sub 1 (- (length relative) (length suffix)))
+                                      (: :gsub "[\\/]" ".")))]
+                  (when (and module
+                             (not= "" module)
+                             (not (module:find "^%."))
+                             (not (. seen module)))
+                    (set (. seen module) true)
+                    (table.insert modules module))))))))
+    modules))
 
 (λ module-definition [server module-name ?field]
   "Resolve a macro module's exported value, or one of its fields."
@@ -257,6 +304,18 @@ we support completionItem/resolve."
                   (table.insert results item))))))
         _ nil))
 
+    (fn string-start-before-cursor []
+      "Byte index of the `:` or `\"` that opens the string containing the
+       cursor, or nil when the cursor is not in such a string."
+      (var start (- byte 1))
+      (while (and (> start 0)
+                  (not (: (file.text:sub start start) :match "[%s%(%)%[%]{}]")))
+        (set start (- start 1)))
+      (set start (+ start 1))
+      (let [first-char (file.text:sub start start)]
+        (when (or (= ":" first-char) (= "\"" first-char))
+          start)))
+
     (fn string-field-target []
       "When the cursor is in the field string of `(. object :field)` or
        `(: object :field)`, return the object and the edit range."
@@ -267,19 +326,41 @@ we support completionItem/resolve."
                                 (= ":" (tostring (. parent 1)))))
                      parent))]
         (when (and call (>= (length call) 3))
-          (var start (- byte 1))
-          (while (and (> start 0)
-                      (not (: (file.text:sub start start) :match "[%s%(%)%[%]{}]")))
-            (set start (- start 1)))
-          (set start (+ start 1))
-          (let [first-char (file.text:sub start start)
-                prefix (if (= ":" first-char) ":"
-                           (= "\"" first-char) "\"")]
-            (when prefix
+          (case (string-start-before-cursor)
+            start
+            (let [first-char (file.text:sub start start)
+                  prefix (if (= ":" first-char) ":"
+                             (= "\"" first-char) "\"")]
               {:object (. call 2)
                :range {:start (utils.byte->position file.text start server.position-encoding)
                        :end position}
                :prefix prefix})))))
+
+    (fn require-target []
+      "When the cursor is in the module string of `(require :module)`, return
+       the edit range and the string prefix."
+      (let [call (accumulate [?call nil _ parent (ipairs parents) &until ?call]
+                   (if (and (fennel.list? parent)
+                            (fennel.sym? (. parent 1))
+                            (= "require" (tostring (. parent 1))))
+                     parent))]
+        (when (and call (= 2 (length call)))
+          (case (string-start-before-cursor)
+            start
+            (let [first-char (file.text:sub start start)
+                  prefix (if (= ":" first-char) ":"
+                             (= "\"" first-char) "\"")]
+              {:prefix prefix
+               :range {:start (utils.byte->position file.text start server.position-encoding)
+                       :end position}})))))
+
+    (fn module-completions [{: prefix : range}]
+      (each [_ module (ipairs (list-modules server))]
+        (let [insert (.. prefix module)
+              item (format.completion-item-format server module {} range :Module)]
+          (set item.insertText insert)
+          (set item.textEdit {:newText insert :range range})
+          (table.insert results item))))
 
     (fn string-field-completions [{: object : range : prefix}]
       (case (analyzer.search server file object {} {})
@@ -293,14 +374,16 @@ we support completionItem/resolve."
               (set item.textEdit {:newText insert :range range})
               (table.insert results item))))))
 
-    (case (string-field-target)
-      target (string-field-completions target)
-      _ (case (destructure-source)
-          source (destructure-key-completions source)
-          _ (when symbol
-              (if (. file.definitions symbol)
-                  (binding-completions)
-                  (expression-completions)))))
+    (case (require-target)
+      target (module-completions target)
+      _ (case (string-field-target)
+          target (string-field-completions target)
+          _ (case (destructure-source)
+              source (destructure-key-completions source)
+              _ (when symbol
+                  (if (. file.definitions symbol)
+                      (binding-completions)
+                      (expression-completions))))))
 
     (if server.client-capable-of-good-completions?
       {:itemDefaults {:editRange (if server.client-capable-of-insert-replace-completions?

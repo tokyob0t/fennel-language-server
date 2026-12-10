@@ -503,6 +503,52 @@
     [])
   nil)
 
+(fn write-file! [path contents]
+  (with-open [file (assert (io.open path "w"))]
+    (file:write contents)))
+
+(fn make-module-tree []
+  (let [dir (os.tmpname)]
+    (os.remove dir)
+    (os.execute (.. "mkdir -p \"" dir "/nested\" \"" dir "/pkg\""))
+    (write-file! (.. dir "/top.fnl") "{}")
+    (write-file! (.. dir "/nested/deep.fnl") "{}")
+    (write-file! (.. dir "/pkg/init.fnl") "{}")
+    dir))
+
+(fn test-require []
+  (let [dir (make-module-tree)
+        config {:fennel-path (.. dir "/?.fnl;" dir "/?/init.fnl")}]
+    (check "(require :|)"
+      [{:label "top" :kind kinds.Module :insertText ":top"}
+       {:label "nested.deep" :kind kinds.Module :insertText ":nested.deep"}
+       {:label "pkg" :kind kinds.Module :insertText ":pkg"}]
+      []
+      nil
+      config)
+    (check "(require :ne|)"
+      [{:label "nested.deep"
+        :insertText ":nested.deep"
+        :textEdit #(and (= ":nested.deep" $.newText)
+                        (= 9 $.range.start.character)
+                        (= 12 $.range.end.character))}]
+      []
+      nil
+      config)
+    (check "(require \"|\")"
+      [{:label "top" :insertText "\"top"}]
+      []
+      nil
+      config)
+    ;; strings outside require don't offer modules
+    (check "(print :|)"
+      []
+      ["top" "nested.deep" "pkg"]
+      nil
+      config)
+    (os.execute (.. "rm -rf \"" dir "\"")))
+  nil)
+
 {: test-basic
  : test-builtin
  : test-local-in-macro
@@ -514,6 +560,7 @@
  : test-macro-module-fields
  : test-string-field
  : test-snippets
+ : test-require
  : test-no-completion
  : test-compiler-env
  : test-sym-ending-in-delimiter}
