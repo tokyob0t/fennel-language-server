@@ -216,6 +216,11 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
     (when (= :function (type macro-fn))
       macro-fn)))
 
+(fn join-cache-key [?list]
+  (table.concat (icollect [_ value (ipairs (or ?list []))]
+                  (tostring value))
+                "\1"))
+
 ;; the options thing is getting out of hand
 (λ search [server file ast opts initialization-opts]
   "Find the definition of an ast.
@@ -227,31 +232,49 @@ initialization-opts: {:stack ?list[ast]
                       :byte ?integer}
   "
   (assert (= (type initialization-opts) :table))
-  (set search-steps 0)
-  ;; The stack is the multi-sym parts still to search
-  ;; for example, if I'm searching for "foo.bar.baz", my immediate priority is to find foo,
-  ;; and the stack has ["baz" "bar"]. "bar" is at the "top"/"end" of the stack as the next key to search.
-  (if (sym? ast)
-    ;; when your search starts as a symbol, there's lots of special interesting things to consider
-    (let [stack (let [?byte initialization-opts.byte
-                      split (or initialization-opts.split
-                                (utils.multi-sym-split ast (if ?byte (- ?byte ast.bytestart))))]
-                  (stack-add-split! (or initialization-opts.stack []) split))]
-      (case (docs.get-builtin server (utils.multi-sym-base ast))
-        document (search-document server document stack opts)
-        _ (case (. file.macro-refs ast)
-            ref {:binding ast :metadata (. METADATA ref)}
-            ;; the macro may not have expanded yet: an incomplete call, or one
-            ;; that failed an assert-compile. the binding is still in scope.
-            _ (case (find-macro file (tostring ast))
-                macro-fn {:binding ast :metadata (. METADATA macro-fn)}
-                ;; We want to traverse at least one reference, even if stop-early is set.
-                ;; so we wan't just use the definitions
-                _ (case (. file.references ast)
-                    ref (search-reference server file ref stack opts)
-                    _ (case (. file.definitions ast)
-                        def (search-multival server file def.definition (stack-add-keys! stack def.keys) (or def.multival 1) opts)))))))
-    (search-val server file ast (or initialization-opts.stack []) opts)))
+  (let [cache (or file.search-cache
+                  (do (set file.search-cache {}) file.search-cache))
+        entries (or (. cache ast)
+                    (do (set (. cache ast) {}) (. cache ast)))
+        key (table.concat
+              [(tostring (?. opts :stop-early?))
+               (tostring initialization-opts.byte)
+               (join-cache-key initialization-opts.stack)
+               (join-cache-key initialization-opts.split)
+               (tostring (search-step-limit server))]
+              "\1")
+        entry (. entries key)]
+    (if entry
+        (. entry 1)
+        (let [result
+              (do
+                (set search-steps 0)
+                ;; The stack is the multi-sym parts still to search
+                ;; for example, if I'm searching for "foo.bar.baz", my immediate priority is to find foo,
+                ;; and the stack has ["baz" "bar"]. "bar" is at the "top"/"end" of the stack as the next key to search.
+                (if (sym? ast)
+                  ;; when your search starts as a symbol, there's lots of special interesting things to consider
+                  (let [stack (let [?byte initialization-opts.byte
+                                    split (or initialization-opts.split
+                                              (utils.multi-sym-split ast (if ?byte (- ?byte ast.bytestart))))]
+                                (stack-add-split! (or initialization-opts.stack []) split))]
+                    (case (docs.get-builtin server (utils.multi-sym-base ast))
+                      document (search-document server document stack opts)
+                      _ (case (. file.macro-refs ast)
+                          ref {:binding ast :metadata (. METADATA ref)}
+                          ;; the macro may not have expanded yet: an incomplete call, or one
+                          ;; that failed an assert-compile. the binding is still in scope.
+                          _ (case (find-macro file (tostring ast))
+                              macro-fn {:binding ast :metadata (. METADATA macro-fn)}
+                              ;; We want to traverse at least one reference, even if stop-early is set.
+                              ;; so we wan't just use the definitions
+                              _ (case (. file.references ast)
+                                  ref (search-reference server file ref stack opts)
+                                  _ (case (. file.definitions ast)
+                                      def (search-multival server file def.definition (stack-add-keys! stack def.keys) (or def.multival 1) opts)))))))
+                  (search-val server file ast (or initialization-opts.stack []) opts)))]
+          (set (. entries key) [result])
+          result))))
 
 (λ find-local-definition [file name ?scope]
   (when ?scope

@@ -16,6 +16,7 @@
        :test.string-processing
        :test.uri
        :test.capabilities
+       :test.analyzer
        :test.color
        :test.formatting
        :test.inlay-hints

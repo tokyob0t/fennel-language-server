@@ -67,6 +67,7 @@ identifiers are declared / referenced in which places."
 
 (λ do-compile [{:configuration {: macro-path} :root-uri ?root-uri &as server} file]
   "Compile the file, and record all the useful information from the compiler into the file object"
+  (set file.search-cache nil)
   ;; The useful information being recorded:
   (let [definitions-by-scope (doto {} (setmetatable has-tables-mt))
         definitions   {} ; symbol -> binding
