@@ -22,6 +22,8 @@
   `flsproject.fnl`
 
 ### Changes
+* Analyzer searches are cached per file and invalidated when the file is
+  recompiled
 * Project configuration can live in `.flsproject.fnl`; `flsproject.fnl` is
   still supported, and the dotfile wins when both exist
 * CLI errors are actionable: unknown options, a missing `--config` value, an
