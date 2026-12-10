@@ -251,6 +251,31 @@ we support completionItem/resolve."
         (set current current.parent))
       found)
 
+    (fn macro-import-edit [module name]
+      "Merge `name` into an existing import-macros map for `module` when that
+       import already appears before the cursor; otherwise return nil."
+      (let [pattern
+            (accumulate [?pattern nil _ form (ipairs file.ast) &until ?pattern]
+              (let [start (utils.get-ast-info form :bytestart)]
+                (when (and (fennel.list? form)
+                           (fennel.sym? (. form 1) :import-macros)
+                           (= module (. form 3))
+                           start
+                           (< start byte)
+                           (fennel.table? (. form 2))
+                           (not (fennel.sequence? (. form 2))))
+                  (. form 2))))]
+        (when pattern
+          (let [byteend (utils.get-ast-info pattern :byteend)
+                bytestart (utils.get-ast-info pattern :bytestart)
+                inside (and bytestart byteend
+                            (file.text:sub (+ bytestart 1) (- byteend 1)))
+                empty? (or (not inside) (not (inside:find "%S")))
+                position (utils.byte->position file.text byteend
+                                               server.position-encoding)]
+            {:range {:start position :end position}
+             :newText (if empty? (.. ": " name) (.. " : " name))}))))
+
     (fn auto-import-macros []
       (when (and server.configuration.auto-import
                  symbol
@@ -280,10 +305,13 @@ we support completionItem/resolve."
                   (set item.insertText name)
                   (set item.textEdit {:newText name :range range})
                   (set item.documentation nil)
-                  (set item.detail (.. "(import-macros {: " name "} :" module ")"))
-                  (set item.additionalTextEdits
-                       [{:range {:start insertion :end insertion}
-                         :newText (.. "(import-macros {: " name "} :" module ")\n")}])
+                  (let [import-line (.. "(import-macros {: " name "} :" module ")")
+                        edit (macro-import-edit module name)]
+                    (set item.detail import-line)
+                    (set item.additionalTextEdits
+                         [(or edit
+                              {:range {:start insertion :end insertion}
+                               :newText (.. import-line "\n")})]))
                   ;; resolve the macro's docs from the module that will be imported
                   (set item.data {:uri file.uri
                                   :byte byte

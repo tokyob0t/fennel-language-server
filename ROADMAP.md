@@ -201,7 +201,7 @@ finished.
 | F4.7 | `feat(hover): pcall return values` | [#79](https://todo.sr.ht/~xerool/fennel-ls/79) — hover `(pcall f)` shows `ok, ...` | S | F2.3 |
 | F4.8 | `feat(docsets): return value docs` | [#76](https://todo.sr.ht/~xerool/fennel-ls/76) — types flow into hover and completion | M | — |
 | F4.9 | `feat(completion): auto-import modules` | Completing a module name inserts `(local mod (require :mod))` at the top of the file | M | — |
-| F4.10 | `feat(completion): auto-import macros` | Completing a macro name inserts `(import-macros {: macro} :mod)` at the top; exports are cached and refreshed on change | M | — |
+| F4.10 | `feat(completion): auto-import macros` | Completing a macro name inserts `(import-macros {: macro} :mod)` at the top or merges it into an existing map; exports are cached and refreshed on change | M | — |
 
 ---
 
