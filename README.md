@@ -30,6 +30,8 @@ from upstream. It provides intelligent editing features for Fennel files.
   `love.graphics.setColor` and `love.graphics.setBackgroundColor`, so colors
   can be edited in place; inlay hints name the arguments of a call from its
   `fnl/arglist` metadata.
+- **Project-local docsets** — docsets in `.fennel-ls/docsets/` are discovered
+  and enabled automatically (`.lua` or `.fnl`), with no home-directory setup.
 - **Documentation** — the generated lint reference (`docs/lints.md`) is
   committed and checked in CI, so links resolve when browsing the repository.
 - **Releases** — tagging a release runs the tests, builds the project, and

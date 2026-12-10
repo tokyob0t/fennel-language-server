@@ -6,6 +6,7 @@ Handles grabbing the documentation from sources other than fennel code;
 * external user docsets (from the user's filesystem)"
 
 (local {: path-join} (require :fennel-ls.utils))
+(local {: uri->path} (require :fennel-ls.uri))
 (local fennel (require :fennel))
 (local {:metadata METADATA
         :scopes {:global {:specials SPECIALS
@@ -13,10 +14,11 @@ Handles grabbing the documentation from sources other than fennel code;
                  :compiler compiler-scope}}
   (require :fennel.compiler))
 
-(local docset-ext ".lua")
+(local docset-exts [".lua" ".fnl"])
 (local data-dir (path-join (or (os.getenv "XDG_DATA_HOME")
                              (path-join (or (os.getenv "HOME") "") ".local/share"))
                   "fennel-ls/docsets/"))
+(local workspace-docset-dir-name ".fennel-ls/docsets/")
 
 (local specials
   (collect [name value (pairs SPECIALS)]
@@ -62,39 +64,150 @@ Handles grabbing the documentation from sources other than fennel code;
      (collect [k v (pairs lua-versions.lua51)]
        (if (. lua-versions.lua55 k) (values k v))))
 
-(local libraries {})
+(var libraries {}) ;; path -> loaded docset
+(var workspace-root-uri nil)
+(var workspace-docsets {})
 
-(λ load-library [name]
-  (let [path (.. data-dir name docset-ext)]
-    (case (io.open path)
-      f (let [docs (fennel.load-code (f:read :*all) {})]
-          (f:close)
-          (docs))
-      _ {:status :not-found
-         :msg (string.format "Could not find docset for library %s at %s\nSee %s"
-                             name path
+(fn shell-quote [str]
+  (.. "'" (str:gsub "'" "'\\''") "'"))
+
+(fn read-file [path]
+  (case (io.open path "r")
+    file (let [text (file:read :*a)]
+           (file:close)
+           text)
+    _ nil))
+
+(fn file-exists? [path]
+  (let [file (io.open path "r")]
+    (when file
+      (file:close)
+      true)))
+
+(fn global-docset-path [name]
+  (accumulate [found nil _ ext (ipairs docset-exts) &until found]
+    (let [path (.. data-dir name ext)]
+      (when (file-exists? path)
+        path))))
+
+(fn workspace-docset-dir [?root-uri]
+  (when ?root-uri
+    (path-join (uri->path ?root-uri) workspace-docset-dir-name)))
+
+(fn list-files [directory]
+  (let [pipe (io.popen (.. "find " (shell-quote directory)
+                           " -maxdepth 1 -type f 2>/dev/null"))]
+    (if pipe
+        (let [output (pipe:read :*a)
+              _ (pipe:close)]
+          (icollect [line (output:gmatch "[^\n]+")] line))
+        [])))
+
+(λ discover [?root-uri]
+  "Map of library name -> path for docsets in `<project>/.fennel-ls/docsets/`.
+   `.lua` wins over `.fnl` when both exist."
+  (let [directory (workspace-docset-dir ?root-uri)
+        result {}]
+    (when directory
+      (each [_ path (ipairs (list-files directory))]
+        (let [base (or (path:match "([^/\\]+)$") path)
+              ext (base:match "%.([^.]+)$")
+              name (base:gsub "%.[^.]+$" "")]
+          (when (and (or (= ext "lua") (= ext "fnl"))
+                     (not= "" name))
+            (when (or (= ext "lua") (not (. result name)))
+              (tset result name path))))))
+    result))
+
+(λ set-workspace! [server]
+  (set workspace-root-uri (?. server :root-uri))
+  (set workspace-docsets (discover workspace-root-uri))
+  nil)
+
+(λ load-library [path]
+  (case (read-file path)
+    text
+    (let [extension (or (path:match "%.([^.]+)$") "")
+          (ok? docs)
+          (if (= extension "fnl")
+              (pcall fennel.eval text {:filename path})
+              (let [(ok? loader) (pcall fennel.load-code text {})]
+                (if ok?
+                    (pcall loader)
+                    (values false loader))))]
+      (if (and ok? (= :table (type docs)))
+          docs
+          {:status :not-found
+           :msg (string.format "Could not load docset at %s: %s"
+                               path
+                               (tostring docs))}))
+    _ {:status :not-found
+       :msg (string.format "Could not read docset at %s" path)}))
+
+(λ get-library [server name]
+  (let [path (or (?. server :docset-paths name)
+                 (global-docset-path name))]
+    (if path
+        (or (. libraries path)
+            (let [docs (load-library path)]
+              (tset libraries path docs)
+              docs))
+        {:status :not-found
+         :msg (string.format "Could not find docset for library %s in %s or %s\nSee %s"
+                             name
+                             (or (workspace-docset-dir workspace-root-uri)
+                                 "(no workspace)")
+                             data-dir
                              "https://dev.fennel-lang.org/wiki/LanguageServer")})))
 
-(λ get-library [name]
-   (when (not (. libraries name))
-     (let [docs (load-library name)]
-       (tset libraries name docs)))
-   (. libraries name))
+(fn library-names [server]
+  "Auto-discovered workspace docsets plus explicitly enabled libraries."
+  (let [names []]
+    (if server.docset-libraries
+        (each [name (pairs server.docset-libraries)]
+          (table.insert names name))
+        (each [name enabled? (pairs (or (?. server :configuration :libraries) {}))]
+          (when enabled?
+            (table.insert names name))))
+    names))
+
+(λ reload [server]
+  "Resolve the effective docsets for the current workspace. Workspace docsets
+   are enabled automatically unless explicitly set to false in :libraries."
+  (set libraries {})
+  (let [configured (or (?. server :configuration :libraries) {})
+        paths {}
+        names {}]
+    (each [name path (pairs workspace-docsets)]
+      (when (not= false (. configured name))
+        (tset paths name path)
+        (tset names name true)))
+    (each [name enabled? (pairs configured)]
+      (when enabled?
+        (tset names name true)
+        (when (not (. paths name))
+          (case (global-docset-path name)
+            path (tset paths name path)))))
+    (set server.docset-paths paths)
+    (set server.docset-libraries names))
+  nil)
 
 (fn get-all-globals [server]
   (let [result []]
-    (each [library enabled? (pairs server.configuration.libraries)]
-      (when enabled?
-        (icollect [name (pairs (get-library library)) &into result]
-          name)))
-    (icollect [name (pairs (get-lua-version server.configuration.lua-version))
-               &into result]
-      name)))
+    (each [_ name (ipairs (library-names server))]
+      (case (get-library server name)
+        {:status :not-found} nil
+        docs (each [global-name (pairs docs)]
+               (table.insert result global-name))))
+    (each [global-name (pairs (get-lua-version server.configuration.lua-version))]
+      (table.insert result global-name))
+    result))
 
 (fn get-library-global [server global-name]
-  (accumulate [g nil library-name enabled? (pairs server.configuration.libraries)
-               &until g]
-    (and enabled? (. (get-library library-name) global-name))))
+  (accumulate [g nil _ name (ipairs (library-names server)) &until g]
+    (case (get-library server name)
+      {:status :not-found} nil
+      docs (. docs global-name))))
 
 (fn get-global [server ?scope global-name]
   (or (get-library-global server global-name)
@@ -137,14 +250,25 @@ Handles grabbing the documentation from sources other than fennel code;
                                      table.sort))))))
 
 (λ validate-libraries [libraries invalid]
-  (collect [library-name (pairs libraries)]
-    (case (get-library library-name)
-      {:status :not-found : msg} (invalid msg)
-      _ (values library-name true))))
+  (collect [library-name enabled? (pairs libraries)]
+    (if (not enabled?)
+        (values library-name false)
+        (if (or (. workspace-docsets library-name)
+                (global-docset-path library-name))
+            (values library-name true)
+            (do
+              (invalid (.. "Could not find docset for library " library-name
+                           " in " (or (workspace-docset-dir workspace-root-uri)
+                                     "(no workspace)")
+                           " or " data-dir
+                           "\nSee https://dev.fennel-lang.org/wiki/LanguageServer"))
+              (values library-name false))))))
 
 {: get-global
  : get-builtin
  : get-all-globals
+ : set-workspace!
+ : reload
  : validate-lua-version
  : validate-libraries
  : literals}

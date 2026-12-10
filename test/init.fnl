@@ -19,6 +19,7 @@
        :test.analyzer
        :test.color
        :test.formatting
+       :test.docsets
        :test.inlay-hints
        :test.settings
        :test.diagnostic

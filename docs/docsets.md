@@ -32,6 +32,32 @@ downloaded.
 Restart the LSP client or your editor and the new completions should be
 available.
 
+## Project-local docsets
+
+Docsets can also live inside the project, which keeps them out of your home
+directory and makes them travel with the repository:
+
+```
+my-project/
+├── .fennel-ls/
+│   └── docsets/
+│       ├── nvim.fnl
+│       └── tic80.lua
+└── .flsproject.fnl
+```
+
+Every `.lua` or `.fnl` file in `<project>/.fennel-ls/docsets/` is **enabled
+automatically**; the file's base name is the library name, so `nvim.fnl`
+provides the `nvim` library without a `:libraries` entry.
+
+- Workspace docsets take precedence over global docsets with the same name.
+- `.lua` wins over `.fnl` when both exist for the same library.
+- Set `{:libraries {:nvim false}}` to opt out of an auto-discovered docset.
+- Restart the LSP client after adding or changing a docset.
+
+The files are plain Fennel or Lua tables, so a `.fnl` docset does not need to be
+compiled before use. See [Creating docsets](#creating-docsets) for the format.
+
 ## Creating docsets
 
 The top level Lua table in the docset should contain symbol names as keys and
