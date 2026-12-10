@@ -267,6 +267,17 @@ except that it sets a new message handler `msgh`.")
          "```fnl\n{:x {...} :y 2}\n```")
   nil)
 
+(fn test-pcall []
+  (check "(fn f [] {:a 1})\n(local (ok v) (pcall f))\nv|"
+         "```fnl\n{:a 1}\n```")
+  (check "(local (ok v) (pcall (fn [] 42)))\nv|"
+         "```fnl\n42\n```")
+  (check "(fn f [] {:a 1})\n(local (ok v) (pcall f))\nv.a|"
+         "```fnl\n1\n```")
+  ;; the status result is a boolean, so there is nothing useful to show
+  (check "(fn f [] {:a 1})\n(local (ok v) (pcall f))\nok|" nil)
+  nil)
+
 (fn test-metatable-index []
   (check "(local proto {:a 1})\n(local t (setmetatable {} {:__index proto}))\nt|"
          "```fnl\n{:a 1}\n```")
@@ -317,4 +328,5 @@ except that it sets a new message handler `msgh`.")
  : test-search-step-limit
  : test-table-values
  : test-call-returns
+ : test-pcall
  : test-metatable-index}

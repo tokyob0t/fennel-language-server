@@ -3,6 +3,8 @@
 ## 0.2.6 / 2026-12-09
 
 ### Features
+* `pcall` results resolve their success values: `(local (ok v) (pcall f))`
+  hovers `v` as the return value of `f`
 * Follow `setmetatable` `__index` chains for hover, completion, and
   goto-definition
 * Return values resolve through `if`/`when`/`case`, `and`/`or`, and nested
