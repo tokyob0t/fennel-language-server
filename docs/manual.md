@@ -69,6 +69,8 @@ to indicate where the project root is located.
  :extra-globals ""
  :fnlfmt false
  :fnlfmt-command "fnlfmt"
+ :compiler-instruction-limit -1
+ :search-step-limit 1000
  :lints {:unused-definition true
          :unknown-module-field true
          :unnecessary-method true
@@ -123,6 +125,14 @@ to indicate where the project root is located.
   with its output. The server does nothing when the command is missing or exits
   non-zero, and the formatting capability is only advertised when this is
   enabled.
+
+- `compiler-instruction-limit`: Maximum number of VM instructions used to
+  compile a single form. `-1` (the default) disables the limit. Use a positive
+  number to stop macros that loop forever from freezing the editor.
+
+- `search-step-limit`: Maximum number of analyzer steps for one search. `-1`
+  disables the limit; the default is `1000`, which keeps cyclic field
+  definitions from looping forever.
 
 ## USAGE
 

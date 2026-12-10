@@ -46,7 +46,9 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
 
 (var search-multival nil) ;; all of the search functions are mutually recursive
 (var search-steps 0)
-(local max-search-steps 1000)
+
+(λ search-step-limit [server]
+  (or (?. server :configuration :search-step-limit) 1000))
 
 (λ stack-add-keys! [stack ?keys]
   "add the keys to the end of the stack in reverse order"
@@ -84,10 +86,12 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
          :definition ?definition
          :keys ?keys
          :multival ?multival
-         :fields ?fields} definition]
-    (if (> (do (set search-steps (+ search-steps 1))
-               search-steps)
-           max-search-steps)
+         :fields ?fields} definition
+        limit (search-step-limit server)]
+    (if (and (not= -1 limit)
+             (> (do (set search-steps (+ search-steps 1))
+                    search-steps)
+                limit))
         nil ;; give up instead of looping forever on a cycle
         (and (= 0 (length stack)) opts.stop-early?)
         definition ;; BASE CASE!!

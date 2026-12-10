@@ -36,6 +36,7 @@ to server.configuration. Every other use case should be read-only."
             lint.name (option (not lint.disabled)))
    :libraries (option {} docs.validate-libraries)
    :compiler-instruction-limit (option -1)
+   :search-step-limit (option 1000)
    :plugins (option [])
    :extra-globals (option "")
    :fnlfmt (option false)
