@@ -40,6 +40,7 @@ we support completionItem/resolve."
 (local navigate (require :fennel-ls.navigate))
 (local compiler (require :fennel-ls.compiler))
 (local docs (require :fennel-ls.docs))
+(local macro-imports (require :fennel-ls.macro-imports))
 (local {: uri->path} (require :fennel-ls.uri))
 
 (local snippets
@@ -241,6 +242,55 @@ we support completionItem/resolve."
                                       " (require :" module "))\n")}])
                   (table.insert results item))))))))
 
+    (fn macro-in-scope? [name]
+      (var found false)
+      (var current scope)
+      (while (and current (not found))
+        (when (. current.macros (tostring name))
+          (set found true))
+        (set current current.parent))
+      found)
+
+    (fn auto-import-macros []
+      (when (and server.configuration.auto-import
+                 symbol
+                 in-call-position?)
+        (let [raw (tostring symbol)
+              prefix (if (utils.endswith raw "|") (raw:sub 1 -2) raw)
+              insertion (import-insertion-position)]
+          (when (and (not= "" prefix)
+                     (not (prefix:find "[.:]"))
+                     (prefix:match "^[%a_]")
+                     (position< insertion range.start)
+                     (not (macro-in-scope? prefix))
+                     (not (analyzer.search-name-and-scope server file prefix scope)))
+            (let [best {}]
+              ;; a macro exported by several modules is ambiguous: keep the
+              ;; canonical (shortest) module, as with module auto-imports
+              (each [_ {: name : module} (ipairs (macro-imports.candidates server prefix))]
+                (let [current (. best name)]
+                  (when (or (not current)
+                            (< (length module) (length current)))
+                    (tset best name module))))
+              (each [name module (pairs best)]
+                (let [item (format.completion-item-format server name
+                                                           {:binding name}
+                                                           range
+                                                           :Keyword)]
+                  (set item.insertText name)
+                  (set item.textEdit {:newText name :range range})
+                  (set item.documentation nil)
+                  (set item.detail (.. "(import-macros {: " name "} :" module ")"))
+                  (set item.additionalTextEdits
+                       [{:range {:start insertion :end insertion}
+                         :newText (.. "(import-macros {: " name "} :" module ")\n")}])
+                  ;; resolve the macro's docs from the module that will be imported
+                  (set item.data {:uri file.uri
+                                  :byte byte
+                                  :module-name module
+                                  :field name})
+                  (table.insert results item))))))))
+
     (fn expression-completions []
       (local seen-manglings {})
       (each [_ global* (ipairs file.allowed-globals)]
@@ -291,7 +341,8 @@ we support completionItem/resolve."
                    (io.stderr:write "BAD!!!! undocumented special: " (tostring special) "\n")
                    {:label special}))))
         (set scope scope.parent))
-      (auto-import-completions))
+      (auto-import-completions)
+      (auto-import-macros))
 
     (fn binding-completions []
       "completions when you're writing a destructure pattern. We suggest identifiers which are unknown"

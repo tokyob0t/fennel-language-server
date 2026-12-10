@@ -3,6 +3,9 @@
 ### Features
 * Completing a module name offers an auto-import: `(local mod (require :mod))`
   is inserted at the top of the file (disable with `:auto-import false`)
+* Completing a macro name exported by a `macro-path` module inserts
+  `(import-macros {: macro} :module)`; macro exports are cached and refreshed
+  when the module changes
 * Project-local docsets in `<workspace>/.fennel-ls/docsets/` are discovered and
   enabled automatically (`.lua` or `.fnl`)
 
