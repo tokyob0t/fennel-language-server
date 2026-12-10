@@ -139,8 +139,10 @@ to indicate where the project root is located.
   matches a module name also offers a completion that inserts
   `(local name (require :module))` at the top of the file. In call position,
   completing a macro exported by a `.fnlm` or `init-macros.fnl` module on
-  `macro-path` inserts `(import-macros {: macro} :module)` instead. Set it to
-  `false` to disable these items.
+  `macro-path` inserts `(import-macros {: macro} :module)` instead. If the
+  file already imports macros from that module with a map destructure, the
+  macro is merged into that existing map. Set it to `false` to disable these
+  items.
 
 - `compiler-instruction-limit`: Maximum number of VM instructions used to
   compile a single form. `-1` (the default) disables the limit. Use a positive

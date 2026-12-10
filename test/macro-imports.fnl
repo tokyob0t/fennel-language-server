@@ -40,6 +40,43 @@
     (os.execute (.. "rm -rf \"" dir "\"")))
   nil)
 
+(fn test-merges-existing-import []
+  (let [dir (make-macro-tree)
+        config {:macro-path (.. dir "/?.fnlm")}
+        run (fn [source]
+              (let [{: items} (completion {:main.fnl source} config)
+                    item (find-auto items "my-macro")]
+                item))]
+    ;; append to a non-empty map destructure
+    (let [item (run "(import-macros {: other} :macros)\n(my-macro|)")]
+      (faith.is item)
+      (faith.= " : my-macro" (. item.additionalTextEdits 1 :newText))
+      (faith.= {:line 0 :character 23}
+               (. item.additionalTextEdits 1 :range :start)))
+    ;; an empty map gets the shorthand without an extra leading space
+    (let [item (run "(import-macros {} :macros)\n(my-macro|)")]
+      (faith.is item)
+      (faith.= ": my-macro" (. item.additionalTextEdits 1 :newText))
+      (faith.= {:line 0 :character 16}
+               (. item.additionalTextEdits 1 :range :start)))
+    ;; an import after the use cannot be merged
+    (let [item (run "(my-macro|)\n(import-macros {: other} :macros)")]
+      (faith.is item)
+      (faith.= "(import-macros {: my-macro} :macros)\n"
+               (. item.additionalTextEdits 1 :newText)))
+    ;; a module binding cannot be merged
+    (let [item (run "(import-macros m :macros)\n(my-macro|)")]
+      (faith.is item)
+      (faith.= "(import-macros {: my-macro} :macros)\n"
+               (. item.additionalTextEdits 1 :newText)))
+    ;; a different module is not merged
+    (let [item (run "(import-macros {: other} :other)\n(my-macro|)")]
+      (faith.is item)
+      (faith.= "(import-macros {: my-macro} :macros)\n"
+               (. item.additionalTextEdits 1 :newText)))
+    (os.execute (.. "rm -rf \"" dir "\"")))
+  nil)
+
 (fn test-skips-macros-already-in-scope []
   (let [dir (make-macro-tree)
         config {:macro-path (.. dir "/?.fnlm")}
@@ -101,6 +138,7 @@
   nil)
 
 {: test-auto-import-macro
+ : test-merges-existing-import
  : test-skips-macros-already-in-scope
  : test-skips-local-macro
  : test-only-in-call-position
