@@ -783,7 +783,7 @@ Instead, use:
 Checks if the flsproject file's settings are valid.
 
 ## Why is this bad?
-Invalid settings in flsproject.fnl won't configuree fennel-ls.
+Invalid settings in the flsproject file won't configure fennel-ls.
 
 ## Example
 ```fnl

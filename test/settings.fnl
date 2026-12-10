@@ -104,10 +104,29 @@
   (faith.= 5 (. (config.make-configuration {:search-step-limit 5} (fn [_] nil)) :search-step-limit))
   nil)
 
+(fn test-dot-flsproject []
+  ;; the dotfile is discovered
+  (let [{: client} (create-client {:main.fnl ""
+                                   :.flsproject.fnl "{:extra-globals \"dot-global\"}"})]
+    (faith.= "dot-global" client.server.configuration.extra-globals))
+  ;; ...and wins when both spellings exist
+  (let [{: client} (create-client {:main.fnl ""
+                                   :.flsproject.fnl "{:extra-globals \"dot-global\"}"
+                                   :flsproject.fnl "{:extra-globals \"legacy-global\"}"})]
+    (faith.= "dot-global" client.server.configuration.extra-globals))
+  ;; the invalid-settings lint targets the dotfile too
+  (let [{: client} (create-client {:main.fnl ""
+                                   :.flsproject.fnl "{:unknown-setting true}"})
+        dot-uri (.. client.server.root-uri "/.flsproject.fnl")
+        [diagnostics] (client:diagnostic dot-uri)]
+    (faith.= "invalid-flsproject-settings" (. diagnostics.result.items 1 :code)))
+  nil)
+
 {: test-path
  : test-extra-globals
  : test-lints
  : test-config-validation
  : test-editing-settings
  : test-infinite-macro
- : test-search-step-limit-setting}
+ : test-search-step-limit-setting
+ : test-dot-flsproject}

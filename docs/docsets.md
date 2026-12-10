@@ -20,7 +20,7 @@ file for your library and place it in `~/.local/share/fennel-ls/docsets/`.
 > wiki](https://dev.fennel-lang.org/wiki/LanguageServer).
 
 Next, you have to tell fennel-ls to load this library by adding it to the
-`flsproject.fnl` file at the root of your project.
+`.flsproject.fnl` (or `flsproject.fnl`) file at the root of your project.
 
 ```fnl
 {:libraries {:library-name true}}
