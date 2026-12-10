@@ -906,7 +906,7 @@ Instead, use:
   {:what-it-does
    "Checks if the flsproject file's settings are valid."
    :why-care?
-   "Invalid settings in flsproject.fnl won't configuree fennel-ls."
+   "Invalid settings in the flsproject file won't configure fennel-ls."
    :example
    "```fnl
     {:fennel-macro-path \"macros/?.mfnl\"}

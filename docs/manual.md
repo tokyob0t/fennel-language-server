@@ -33,7 +33,7 @@ If a [docset is available](https://dev.fennel-lang.org/wiki/LanguageServer) for 
 library you are using:
 
 - download it and place it in `~/.local/share/fennel-ls/docsets/`
-- create a `flsproject.fnl` in the root directory of your project
+- create a `.flsproject.fnl` (or `flsproject.fnl`) in the root directory of your project
 - add the docset to it, it must match the name of the file you downloaded,
   without the `.lua` extension:
   ```fnl
@@ -53,8 +53,9 @@ usage of fennel-ls.
 
 ## CONFIGURATION
 
-fennel-ls can be configured by creating a file named `flsproject.fnl` in the
-root of your project.
+fennel-ls can be configured by creating a file named `.flsproject.fnl` (or
+`flsproject.fnl`) in the root of your project. When both exist, the dotfile
+takes precedence.
 
 The default settings are below, you only need to provide the settings you want
 to change. An empty table `{}` is a valid configuration and serves as a marker

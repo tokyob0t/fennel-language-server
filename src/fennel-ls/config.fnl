@@ -134,11 +134,31 @@ However, when not an option, fennel-ls will fall back to positionEncoding=\"utf-
       :utf-8
       :utf-16)))
 
-(fn flsproject-path [server]
+(local config-file-names [".flsproject.fnl" "flsproject.fnl"])
+
+(fn candidate-path [server name]
   (-?> server.root-uri
        uri->path
-       (utils.path-join (or server.config-path "flsproject.fnl"))
+       (utils.path-join name)
        path->uri))
+
+(fn file-exists? [server uri]
+  (if (?. server.preload uri)
+      true
+      (let [file (io.open (uri->path uri) "r")]
+        (when file
+          (file:close)
+          true))))
+
+(fn flsproject-path [server]
+  "The explicit --config path, or the first project config file that exists.
+   `.flsproject.fnl` is preferred over the legacy `flsproject.fnl`."
+  (if server.config-path
+      (candidate-path server server.config-path)
+      (accumulate [found nil _ name (ipairs config-file-names) &until found]
+        (let [uri (candidate-path server name)]
+          (when (and uri (file-exists? server uri))
+            uri)))))
 
 (λ reload [server ?config]
   ;; clear out macros from fennel

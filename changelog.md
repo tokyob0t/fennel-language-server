@@ -16,6 +16,8 @@
   `flsproject.fnl`
 
 ### Changes
+* Project configuration can live in `.flsproject.fnl`; `flsproject.fnl` is
+  still supported, and the dotfile wins when both exist
 * CLI errors are actionable: unknown options, a missing `--config` value, an
   empty `--lint`/`--fix` file list, and unreadable files print `fennel-ls: ...`
   instead of a traceback
