@@ -216,6 +216,19 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
     (set merged.fields fields)
     merged))
 
+(fn search-call-result [server file callee stack multival opts]
+  "Search the return value of a function value, as `pcall` sees it."
+  (let [definition (search-val server file callee [] {})
+        def (?. definition :definition)]
+    (when (and def
+               (list? def)
+               (sym? (. def 1))
+               (or (sym? (. def 1) :fn)
+                   (sym? (. def 1) :lambda)
+                   (sym? (. def 1) :λ)
+                   (sym? (. def 1) :hashfn)))
+      (search-multival server file (. def (length def)) stack multival opts))))
+
 (λ search-list [server file call stack multival opts]
   (let [head (. call 1)]
     (if (sym? head)
@@ -250,6 +263,11 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
         ;; TODO we should probably handle everything that *evaluates to* setmetatable
         ;; not just symbols *named* setmetatable
         ;; This isn't a builtin/macro; it might be shadowed/reassigned/aliased
+        :pcall
+        (if (> multival 1)
+            (or (search-call-result server file (. call 2) stack (- multival 1) opts)
+                {:indeterminate true})
+            {:indeterminate true})
         :setmetatable
         (if (= 1 multival)
             (let [base (search-val server file (. call 2) (stack-copy stack) opts)]
