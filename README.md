@@ -28,7 +28,8 @@ from upstream. It provides intelligent editing features for Fennel files.
   clients with snippet support.
 - **Editor features** — `documentColor` and `colorPresentation` for
   `love.graphics.setColor` and `love.graphics.setBackgroundColor`, so colors
-  can be edited in place.
+  can be edited in place; inlay hints name the arguments of a call from its
+  `fnl/arglist` metadata.
 - **Documentation** — the generated lint reference (`docs/lints.md`) is
   committed and checked in CI, so links resolve when browsing the repository.
 - **Releases** — tagging a release runs the tests, builds the project, and

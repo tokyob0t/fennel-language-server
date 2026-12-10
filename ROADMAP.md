@@ -72,8 +72,8 @@ diagnostics, `--fix`, `--config`, plugin lints, 23 lints, docsets.
 
 ## Status
 
-Completed: **F1.5**, **F1.7**, **F2.5**, **F2.7**, **F2.8**, **F3.6**, **F3.10**,
-**F4.2**, **F4.5**, **F5.1**, **F5.5**.
+Completed: **F1.5**, **F1.6**, **F1.7**, **F2.5**, **F2.7**, **F2.8**, **F3.6**,
+**F3.10**, **F4.1**, **F4.2**, **F4.4**, **F4.5**, **F4.6**, **F5.1**, **F5.5**.
 
 Partial: **F2.2** — the analyzer budget is configurable; the search cache is not
 implemented. **F5.2** — `.flsproject.fnl` is discovered; XDG and
