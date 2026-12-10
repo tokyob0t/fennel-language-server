@@ -620,10 +620,13 @@
       []
       nil
       config)
-    ;; call position is not auto-imported
-    (check "(js|"
+    ;; call position is auto-imported too
+    (check "(js|)"
       (fn [completions]
-        (faith.= nil (auto-import-item completions "json")))
+        (let [item (auto-import-item completions "json")]
+          (faith.is item)
+          (faith.= "(local json (require :json))\n"
+                   (. item.additionalTextEdits 1 :newText))))
       []
       nil
       config)

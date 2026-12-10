@@ -204,8 +204,7 @@ we support completionItem/resolve."
     (fn auto-import-completions []
       (when (and server.configuration.auto-import
                  symbol
-                 (not file.macro-file?)
-                 (not in-call-position?))
+                 (not file.macro-file?))
         (let [raw (tostring symbol)
               prefix (if (utils.endswith raw "|") (raw:sub 1 -2) raw)
               insertion (import-insertion-position)]
