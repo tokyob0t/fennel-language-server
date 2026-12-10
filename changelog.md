@@ -3,6 +3,8 @@
 ## 0.2.6 / 2026-12-09
 
 ### Features
+* Follow `setmetatable` `__index` chains for hover, completion, and
+  goto-definition
 * Return values resolve through `if`/`when`/`case`, `and`/`or`, and nested
   calls
 * Complete module names inside `(require :|)` from the project's `fennel-path`
