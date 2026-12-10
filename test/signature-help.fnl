@@ -108,6 +108,20 @@
           :activeParameter 1
           :parameters function-params}))
 
+(fn test-literal-arguments []
+  (local signature "(func a b c)")
+  (local parameters [{:label [6 7]} {:label [8 9]} {:label [10 11]}])
+  (local prefix "(fn func [a b c] nil)\n")
+  (each [_ [source active] (ipairs [["(func 1|)" 0]
+                                    ["(func 1 |)" 1]
+                                    ["(func 1 2|)" 1]
+                                    ["(func 1 2 |)" 2]
+                                    ["(func 1 2 3|)" 2]
+                                    ["(func \"x\" |)" 1]])]
+    (check (.. prefix source)
+           {:signature signature :activeParameter active :parameters parameters}))
+  nil)
+
 (fn test-literals []
   (check "(fn func [arg1 arg2] (print :hello))
           (func arg 10|2)"
@@ -283,6 +297,7 @@
 
 {: test-fn-definition
  : test-local-function
+ : test-literal-arguments
  : test-literals
  : test-vararg
  : test-lua-builtin

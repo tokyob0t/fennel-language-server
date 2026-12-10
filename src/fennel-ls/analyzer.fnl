@@ -40,6 +40,7 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
 
 (local {: sym? : multi-sym? : list? : sequence? : varg? : table?} (require :fennel))
 (local {: get-ast-info &as utils} (require :fennel-ls.utils))
+(local source-positions (require :fennel-ls.source-positions))
 (local files (require :fennel-ls.files))
 (local docs (require :fennel-ls.docs))
 (local compiler (require :fennel-ls.compiler))
@@ -509,34 +510,59 @@ returns a sequential table of tables containing each symbol and its definition."
                :definition field-definition})))))
     symbols))
 
+(λ find-source-call [server file byte]
+  "Find the innermost call containing `byte` even when the cursor is on a
+   literal or whitespace, where `find-symbol` has nothing to return."
+  (compiler.compile server file)
+  (var found nil)
+  (fn walk [ast]
+    (when (and (or (list? ast) (table? ast))
+               (contains? ast byte))
+      (when (and (list? ast)
+                 (or (. file.calls ast)
+                     (and (sym? (. ast 1))
+                          (find-macro file (tostring (. ast 1))))))
+        (set found ast))
+      (each [key value (pairs ast)]
+        (walk key)
+        (walk value))))
+  (each [_ form (ipairs file.ast)]
+    (walk form))
+  found)
+
+(λ find-source-call-result [server file byte]
+  (case (find-source-call server file byte)
+    call (values (. call 1)
+                 (source-positions.argument-index file call byte))))
+
 (λ find-nearest-call [server file byte]
   "Find the nearest call
 
 returns the called symbol and the number of the argument closest to byte"
-  (case-try (find-symbol server file byte)
-    (_symbol parents) (accumulate [result nil _ v (ipairs parents) &until result]
-                        ;; macro calls are absent from `calls`, which is built
-                        ;; from the macro-expanded code
-                        (if (or (. file.calls v)
-                                (and (list? v)
-                                     (sym? (. v 1))
-                                     (find-macro file (tostring (. v 1)))))
-                          v))
-    [callee &as call] (values callee ;; TODO: special handling for binding forms so we can point to the
-                                     ;; individual arguments in an each or accumulate call.
-                                     ;; Also need to split them up in formatter.fnl
-                                     (faccumulate [index nil
-                                                   i (length call) 1 -1 &until index]
-                                       (if (contains? (. call i) byte)
-                                           ; -2 because this is the 3rd element of the list, but
-                                           ; the 2nd argument to the call, and LSP is 0-indexed
-                                           (- i 2)
-                                           (past? (. call i) byte)
-                                           ; this means we are either at the end of the list or
-                                           ; inserting between two arguments
-                                           (- i 1))))
-
-    (catch _ nil)))
+  (let [(symbol parents) (find-symbol server file byte)]
+    (if symbol
+        (let [call (accumulate [result nil _ v (ipairs parents) &until result]
+                     ;; macro calls are absent from `calls`, which is built
+                     ;; from the macro-expanded code
+                     (if (or (. file.calls v)
+                             (and (list? v)
+                                  (sym? (. v 1))
+                                  (find-macro file (tostring (. v 1)))))
+                       v))]
+          (if call
+              (values (. call 1)
+                      (faccumulate [index nil
+                                    i (length call) 1 -1 &until index]
+                        (if (contains? (. call i) byte)
+                            ; -2 because this is the 3rd element of the list, but
+                            ; the 2nd argument to the call, and LSP is 0-indexed
+                            (- i 2)
+                            (past? (. call i) byte)
+                            ; this means we are either at the end of the list or
+                            ; inserting between two arguments
+                            (- i 1))))
+              (find-source-call-result server file byte)))
+        (find-source-call-result server file byte))))
 
 (λ find-definition [server file symbol ?byte]
   (or (. file.definitions symbol)

@@ -10,6 +10,10 @@
 * Project-local docsets in `<workspace>/.fennel-ls/docsets/` are discovered and
   enabled automatically (`.lua` or `.fnl`)
 
+### Changes
+* Signature help tracks the active argument when the cursor is on a literal or
+  whitespace, not only when it is on a symbol
+
 ## 0.3.0 / 2026-12-10
 
 ### Features
