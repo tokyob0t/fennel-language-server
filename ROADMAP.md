@@ -82,8 +82,9 @@ discovery are not. **F5.4** — tag-driven releases publish a portable tarball a
 checksum; the per-OS matrix and native binaries are not done.
 
 Completed beyond the roadmap: macro hover, macro completions, macro signature
-help, destructuring key completions, the committed lint reference, CI, branch
-protection, and the release pipeline. See `changelog.md` for details.
+help, destructuring key completions, project-local docset discovery, the
+committed lint reference, CI, branch protection, and the release pipeline. See
+`changelog.md` for details.
 
 ---
 

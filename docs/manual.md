@@ -104,10 +104,17 @@ to indicate where the project root is located.
   and a boolean, `true` to enable the library.
 
   The name of the library is the name of a file that will be loaded from
-  `~/.local/share/fennel-ls/docsets/` after appending the `.lua` extension.
+  `~/.local/share/fennel-ls/docsets/` after appending the `.lua` (or `.fnl`)
+  extension.
 
   For example, if the table contains `{:love2d true}` the file `love2d.lua`
   will be loaded from `~/.local/share/fennel-ls/docsets/`.
+
+  Docsets placed in `<project>/.fennel-ls/docsets/` are discovered
+  automatically and do not need an entry here. The file may use the `.lua` or
+  `.fnl` extension, the base name is the library name, and a workspace docset
+  takes precedence over a global one with the same name. Use
+  `{:libraries {:name false}}` to disable an auto-discovered docset.
 
   The available docsets are listed on the [Fennel
   wiki](https://dev.fennel-lang.org/wiki/LanguageServer).

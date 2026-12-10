@@ -163,6 +163,7 @@ However, when not an option, fennel-ls will fall back to positionEncoding=\"utf-
 (λ reload [server ?config]
   ;; clear out macros from fennel
   (each [k (pairs fennel.macro-loaded)] (tset fennel.macro-loaded k nil))
+  (docs.set-workspace! server)
   (set server.configuration
        (make-configuration
         (or ?config
@@ -175,7 +176,8 @@ However, when not an option, fennel-ls will fall back to positionEncoding=\"utf-
       ;; but eglot will only flash the message briefly before replacing it with
       ;; another message, and probably other clients will do similarly. so queue
       ;; up the warnings to send *after* the initialization is complete. cheesy, eh?
-      #(table.insert server.queue (message.show-message $1 :WARN)))))
+      #(table.insert server.queue (message.show-message $1 :WARN))))
+  (docs.reload server))
 
 (λ initialize [server params]
   (set server.queue [])

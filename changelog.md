@@ -1,5 +1,9 @@
 # Changelog
 
+### Features
+* Project-local docsets in `<workspace>/.fennel-ls/docsets/` are discovered and
+  enabled automatically (`.lua` or `.fnl`)
+
 ## 0.3.0 / 2026-12-10
 
 ### Features
