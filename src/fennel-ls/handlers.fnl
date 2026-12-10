@@ -13,6 +13,7 @@ Every time the client sends a message, it gets handled by a function in the corr
 (local formatter (require :fennel-ls.formatter))
 (local colors    (require :fennel-ls.color))
 (local formatting (require :fennel-ls.formatting))
+(local inlay-hints (require :fennel-ls.inlay-hints))
 (local utils     (require :fennel-ls.utils))
 (local fennel    (require :fennel))
 
@@ -66,6 +67,7 @@ Every time the client sends a message, it gets handled by a function in the corr
          ;; :typeHierarchyProvider nil
          ;; :inlineValueProvider nil
          ;; :inlayHintProvider nil
+         :inlayHintProvider {:workDoneProgress false}
          :diagnosticProvider {:workDoneProgress false
                               :interFileDependencies true
                               :workspaceDiagnostics false}}]
@@ -184,6 +186,10 @@ Every time the client sends a message, it gets handled by a function in the corr
 (λ requests.textDocument/formatting [server _send {:textDocument {: uri}}]
   (let [file (files.get-by-uri server uri)]
     (formatting.format server file)))
+
+(λ requests.textDocument/inlayHint [server _send {:textDocument {: uri} :range range}]
+  (let [file (files.get-by-uri server uri)]
+    (inlay-hints.inlay-hints server file range)))
 
 (set {:textDocument/completion requests.textDocument/completion
       :completionItem/resolve requests.completionItem/resolve}

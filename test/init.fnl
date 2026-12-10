@@ -18,6 +18,7 @@
        :test.capabilities
        :test.color
        :test.formatting
+       :test.inlay-hints
        :test.settings
        :test.diagnostic
        :test.goto-definition

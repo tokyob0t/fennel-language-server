@@ -92,6 +92,12 @@
      {:textDocument {:uri file}
       :options {:tabSize 2 :insertSpaces true}})))
 
+(fn inlay-hint [self file range]
+  (fennel-ls.handle-one-message self.server
+    (message.create-request (next-id! self) :textDocument/inlayHint
+     {: range
+      :textDocument {:uri file}})))
+
 (fn signature-help [self file position]
   (fennel-ls.handle-one-message
     self.server
@@ -148,6 +154,7 @@
              : document-color
              : color-presentation
              : formatting
+             : inlay-hint
              : signature-help
              : rename
              : prepare-rename
