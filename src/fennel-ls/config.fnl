@@ -40,7 +40,8 @@ to server.configuration. Every other use case should be read-only."
    :plugins (option [])
    :extra-globals (option "")
    :fnlfmt (option false)
-   :fnlfmt-command (option "fnlfmt")})
+   :fnlfmt-command (option "fnlfmt")
+   :auto-import (option true)})
 
 (fn extend-path [?root extra]
   (if (not= (type extra) :string) ?root
@@ -177,7 +178,9 @@ However, when not an option, fennel-ls will fall back to positionEncoding=\"utf-
       ;; another message, and probably other clients will do similarly. so queue
       ;; up the warnings to send *after* the initialization is complete. cheesy, eh?
       #(table.insert server.queue (message.show-message $1 :WARN))))
-  (docs.reload server))
+  (docs.reload server)
+  (set server.module-list nil)
+  (set server.module-list-key nil))
 
 (λ initialize [server params]
   (set server.queue [])

@@ -1,6 +1,8 @@
 # Changelog
 
 ### Features
+* Completing a module name offers an auto-import: `(local mod (require :mod))`
+  is inserted at the top of the file (disable with `:auto-import false`)
 * Project-local docsets in `<workspace>/.fennel-ls/docsets/` are discovered and
   enabled automatically (`.lua` or `.fnl`)
 

@@ -510,10 +510,12 @@
 (fn make-module-tree []
   (let [dir (os.tmpname)]
     (os.remove dir)
-    (os.execute (.. "mkdir -p \"" dir "/nested\" \"" dir "/pkg\""))
+    (os.execute (.. "mkdir -p \"" dir "/nested\" \"" dir "/pkg\" \"" dir "/mod\""))
     (write-file! (.. dir "/top.fnl") "{}")
     (write-file! (.. dir "/nested/deep.fnl") "{}")
     (write-file! (.. dir "/pkg/init.fnl") "{}")
+    (write-file! (.. dir "/json.fnl") "{}")
+    (write-file! (.. dir "/mod/util.fnl") "{}")
     dir))
 
 (fn test-require []
@@ -555,6 +557,86 @@
     [])
   nil)
 
+(fn auto-import-item [completions label]
+  (let [items (or completions.items completions)]
+    (accumulate [found nil _ item (ipairs items) &until found]
+      (if (and (= item.label label) item.additionalTextEdits)
+          item))))
+
+(fn test-auto-import []
+  (let [dir (make-module-tree)
+        config {:fennel-path (.. dir "/?.fnl;" dir "/?/init.fnl")}
+        path-config (fn [extra] (doto (collect [k v (pairs extra)] k v)
+                                  (tset :fennel-path (. config :fennel-path))))]
+    ;; a matching module name gets an import at the top of the file
+    (check "(local x 1)\njs|"
+      (fn [completions]
+        (let [item (auto-import-item completions "json")]
+          (faith.is item)
+          (faith.= "(require :json)" item.detail)
+          (faith.= "(local json (require :json))\n"
+                   (. item.additionalTextEdits 1 :newText))
+          (faith.= {:line 0 :character 0}
+                   (. item.additionalTextEdits 1 :range :start))))
+      []
+      nil
+      config)
+    ;; dotted modules bind their last segment
+    (check "(local x 1)\nut|"
+      (fn [completions]
+        (let [item (auto-import-item completions "util")]
+          (faith.is item)
+          (faith.= "(local util (require :mod.util))\n"
+                   (. item.additionalTextEdits 1 :newText))))
+      []
+      nil
+      config)
+    ;; an existing import or local suppresses the item
+    (check "(local json (require :json))\njs|"
+      (fn [completions]
+        (faith.= nil (auto-import-item completions "json")))
+      []
+      nil
+      config)
+    (check "(local json {})\njs|"
+      (fn [completions]
+        (faith.= nil (auto-import-item completions "json")))
+      []
+      nil
+      config)
+    ;; the option can disable the feature
+    (check "(local x 1)\njs|"
+      (fn [completions]
+        (faith.= nil (auto-import-item completions "json")))
+      []
+      nil
+      (path-config {:auto-import false}))
+    ;; macro files need import-macros, not require
+    (check ";; fennel-ls: macro-file\n(local x 1)\njs|"
+      (fn [completions]
+        (faith.= nil (auto-import-item completions "json")))
+      []
+      nil
+      config)
+    ;; call position is not auto-imported
+    (check "(js|"
+      (fn [completions]
+        (faith.= nil (auto-import-item completions "json")))
+      []
+      nil
+      config)
+    ;; leading comments stay above the inserted import
+    (check ";; header\n(local x 1)\njs|"
+      (fn [completions]
+        (faith.= {:line 1 :character 0}
+                 (. (auto-import-item completions "json")
+                    :additionalTextEdits 1 :range :start)))
+      []
+      nil
+      config)
+    (os.execute (.. "rm -rf \"" dir "\"")))
+  nil)
+
 (fn test-scope-visibility []
   (check "(local early 1)\n|\n(local late 2)"
     [:early]
@@ -580,6 +662,7 @@
  : test-snippets
  : test-require
  : test-metatable-index
+ : test-auto-import
  : test-scope-visibility
  : test-no-completion
  : test-compiler-env

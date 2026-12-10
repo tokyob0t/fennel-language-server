@@ -70,6 +70,7 @@ to indicate where the project root is located.
  :extra-globals ""
  :fnlfmt false
  :fnlfmt-command "fnlfmt"
+ :auto-import true
  :compiler-instruction-limit -1
  :search-step-limit 1000
  :lints {:unused-definition true
@@ -133,6 +134,11 @@ to indicate where the project root is located.
   with its output. The server does nothing when the command is missing or exits
   non-zero, and the formatting capability is only advertised when this is
   enabled.
+
+- `auto-import`: When `true` (the default), completing an identifier that
+  matches a module name also offers a completion that inserts
+  `(local name (require :module))` at the top of the file. Set it to `false` to
+  disable these items.
 
 - `compiler-instruction-limit`: Maximum number of VM instructions used to
   compile a single form. `-1` (the default) disables the limit. Use a positive
