@@ -163,6 +163,13 @@ we support completionItem/resolve."
                 (add-completion-recursively! (.. name "." field) def))))
         (set (. seen definition) false)))
 
+    (fn declared-after-cursor? [definition]
+      "A local that is declared later in the same scope is not visible yet."
+      (let [binding definition.binding
+            bytestart (and (= :table (type binding))
+                           (utils.get-ast-info binding :bytestart))]
+        (and bytestart (> bytestart byte))))
+
     (fn expression-completions []
       (local seen-manglings {})
       (each [_ global* (ipairs file.allowed-globals)]
@@ -187,7 +194,8 @@ we support completionItem/resolve."
           (when (not (. seen-manglings mangling))
             (set (. seen-manglings mangling) true)
             (case (analyzer.search-name-and-scope server file mangling scope)
-              def (add-completion-recursively! mangling def)
+              def (when (not (declared-after-cursor? def))
+                    (add-completion-recursively! mangling def))
               _ (add-completion-recursively! mangling {}))))
 
         (when in-call-position?
