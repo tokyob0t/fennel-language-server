@@ -189,6 +189,33 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
           result (table.insert results result))))
     (combine-results results)))
 
+(fn stack-copy [stack]
+  (icollect [_ value (ipairs stack)] value))
+
+(fn setmetatable-index [server file call opts]
+  "Resolve the `__index` value of a `(setmetatable value mt)` call."
+  (when (>= (length call) 3)
+    (search-val server file (. call 3) ["__index"] opts)))
+
+(fn merge-index-fields [server base index]
+  "Return a copy of `base` that also exposes the fields of `index`, so
+   completion and hover see inherited fields. Inherited definitions keep their
+   own file."
+  (let [merged (collect [k v (pairs base)] k v)
+        fields (collect [k v (pairs (or base.fields {}))] k v)]
+    (each [k v (pairs (or index.fields {}))]
+      (when (and (or (= :string (type k)) (= :number (type k)))
+                 (not (. fields k)))
+        (tset fields k v)))
+    (when (table? index.definition)
+      (each [k v (pairs index.definition)]
+        (when (and (or (= :string (type k)) (= :number (type k)))
+                   (not (. fields k)))
+          (case (search-val server index.file v [] {})
+            def (tset fields k def)))))
+    (set merged.fields fields)
+    merged))
+
 (λ search-list [server file call stack multival opts]
   (let [head (. call 1)]
     (if (sym? head)
@@ -224,7 +251,17 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
         ;; not just symbols *named* setmetatable
         ;; This isn't a builtin/macro; it might be shadowed/reassigned/aliased
         :setmetatable
-        (search-val server file (. call 2) stack opts)
+        (if (= 1 multival)
+            (let [base (search-val server file (. call 2) (stack-copy stack) opts)]
+              (if (and base (not base.indeterminate))
+                  (if (= 0 (length stack))
+                      (case (setmetatable-index server file call opts)
+                        index (or (merge-index-fields server base index) base)
+                        _ base)
+                      base)
+                  (case (setmetatable-index server file call opts)
+                    index (or (search-definition server file index stack opts) base)
+                    _ base))))
 
         (where (or :fn :lambda :λ :hashfn))
         (if (and (= multival 1) (= 0 (length stack)))

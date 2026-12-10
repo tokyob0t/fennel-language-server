@@ -549,6 +549,12 @@
     (os.execute (.. "rm -rf \"" dir "\"")))
   nil)
 
+(fn test-metatable-index []
+  (check "(local proto {:alpha 1})\n(local t (setmetatable {} {:__index proto}))\nt.|"
+    [{:label "t.alpha" :kind kinds.Field}]
+    [])
+  nil)
+
 (fn test-scope-visibility []
   (check "(local early 1)\n|\n(local late 2)"
     [:early]
@@ -573,6 +579,7 @@
  : test-string-field
  : test-snippets
  : test-require
+ : test-metatable-index
  : test-scope-visibility
  : test-no-completion
  : test-compiler-env

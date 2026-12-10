@@ -267,6 +267,20 @@ except that it sets a new message handler `msgh`.")
          "```fnl\n{:x {...} :y 2}\n```")
   nil)
 
+(fn test-metatable-index []
+  (check "(local proto {:a 1})\n(local t (setmetatable {} {:__index proto}))\nt|"
+         "```fnl\n{:a 1}\n```")
+  (check "(local proto {:a 1})\n(local t (setmetatable {} {:__index proto}))\nt.a|"
+         "```fnl\n1\n```")
+  (check "(local t (setmetatable {:b 3} {:__index {:y 2}}))\nt|"
+         "```fnl\n{:b 3 :y 2}\n```")
+  ;; wrappers around the same base table do not share inherited fields
+  (check "(local base {})\n(local a (setmetatable base {:__index {:x 1}}))\n(local b (setmetatable base {:__index {:y 2}}))\na|"
+         "```fnl\n{:x 1}\n```")
+  (check "(local base {})\n(local a (setmetatable base {:__index {:x 1}}))\n(local b (setmetatable base {:__index {:y 2}}))\nb|"
+         "```fnl\n{:y 2}\n```")
+  nil)
+
 (fn test-call-returns []
   (check "(fn f [] {:a 1})\n(local x (f))\nx|" "```fnl\n{:a 1}\n```")
   (check "(fn f [] (if true {:a 1} nil))\n(local x (f))\nx|"
@@ -302,4 +316,5 @@ except that it sets a new message handler `msgh`.")
  : test-mutation
  : test-search-step-limit
  : test-table-values
- : test-call-returns}
+ : test-call-returns
+ : test-metatable-index}

@@ -261,6 +261,13 @@
 ; ;; (it "can go to the definition in a lua file")
 ; ;; (it "finds (set a.b) definitions")
 ; ;; (it "finds (tset a :b) definitions")
+(fn test-metatable-index []
+  (check "(fn ==target== [] nil)
+          (local proto {:a target})
+          (local t (setmetatable {} {:__index proto}))
+          (t.a|)")
+  nil)
+
 ; ;; (it "finds (setmetatable a {:__index {:b def}) definitions")
 ; ;; (it "finds definitions through a function (fn foo [{: y}] {:x y}) (let [result (foo {:y {}})] (print result.x)) finds result.x")
 ; ;; (it "finds through setmetatable with an :__index function")
@@ -268,6 +275,7 @@
 {: test-local
  : test-fields
  : test-mutation
+ : test-metatable-index
  : test-thru-require
  : test-thru-function-return
  : test-macro
