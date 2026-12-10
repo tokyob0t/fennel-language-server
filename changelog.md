@@ -12,6 +12,8 @@
   client supports `snippetSupport`
 * `documentColor` and `colorPresentation` expose the numeric arguments of
   `(love.graphics.setColor ...)` and `setBackgroundColor` as editable swatches
+* Opt-in `documentFormatting` delegates to `fnlfmt`, enabled with `:fnlfmt` in
+  `flsproject.fnl`
 
 ### Changes
 * CLI errors are actionable: unknown options, a missing `--config` value, an
