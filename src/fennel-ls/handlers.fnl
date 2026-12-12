@@ -76,7 +76,9 @@ Every time the client sends a message, it gets handled by a function in the corr
          :diagnosticProvider {:workDoneProgress false
                               :interFileDependencies true
                               :workspaceDiagnostics true}
-         :workspaceSymbolProvider {:workDoneProgress false}}]
+         :workspaceSymbolProvider {:workDoneProgress false}
+         :workspace {:fileOperations {:didRename {:filters [{:pattern {:glob "**/*.fnl"}}
+                                                           {:pattern {:glob "**/*.fnlm"}}]}}}}]
          ;; :workspace {:workspaceFolders nil
          ;;             :fileOperations {:didCreate nil
          ;;                              :willCreate nil
@@ -417,6 +419,20 @@ Every time the client sends a message, it gets handled by a function in the corr
       (set config-changed? true)))
   (when config-changed?
     (config.reload server)))
+
+(λ notifications.workspace/didRenameFiles [server _send {:files renamed}]
+  (each [_ {: oldUri : newUri} (ipairs renamed)]
+    (files.flush-uri server oldUri)
+    (files.flush-uri server newUri)
+    (index.invalidate-uri! server oldUri)
+    (index.invalidate-uri! server newUri)
+    (when (or (utils.endswith oldUri "flsproject.fnl")
+              (utils.endswith newUri "flsproject.fnl"))
+      (config.reload server)))
+  (set server.modules nil)
+  (set server.macro-modules nil)
+  (set server.module-list nil)
+  (set server.module-list-key nil))
 
 (λ requests.shutdown [_server _send]
   "The server still needs to respond to this request, so the program can't close yet. Just wait until notifications.exit"
