@@ -1,6 +1,9 @@
 # Changelog
 
 ### Features
+* `textDocument/documentSymbol` reports the whole form that defines each symbol
+  and nests definitions inside their parent, so breadcrumbs such as
+  `nvim-navic` follow the cursor through function bodies
 * `workspace/symbol` lists top-level definitions and module fields from every
   Fennel file in the project, backed by a lazily rebuilt cross-file index
 * `textDocument/references` follows definitions across files, including module

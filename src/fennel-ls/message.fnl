@@ -144,23 +144,96 @@ LSP json objects."
           symbol-kind.Variable))
       symbol-kind.Variable)))
 
+(λ position< [a b]
+  (or (< a.line b.line)
+      (and (= a.line b.line) (< a.character b.character))))
+
+(λ position<= [a b]
+  (or (< a.line b.line)
+      (and (= a.line b.line) (<= a.character b.character))))
+
+(λ range-contains? [outer inner]
+  (and (position<= outer.start inner.start)
+       (position<= inner.end outer.end)))
+
+(λ range-strictly-contains? [outer inner]
+  (and (range-contains? outer inner)
+       (not (and (= outer.start.line inner.start.line)
+                 (= outer.start.character inner.start.character)
+                 (= outer.end.line inner.end.line)
+                 (= outer.end.character inner.end.character)))))
+
+(λ ast-contains? [outer inner]
+  (let [outer-start (utils.get-ast-info outer :bytestart)
+        outer-end (utils.get-ast-info outer :byteend)
+        inner-start (utils.get-ast-info inner :bytestart)
+        inner-end (utils.get-ast-info inner :byteend)]
+    (and outer-start outer-end inner-start inner-end
+         (<= outer-start inner-start)
+         (<= inner-end outer-end))))
+
+(λ find-enclosing-form [file ast]
+  "Find the innermost list that contains `ast` in the source."
+  (var found nil)
+  (fn walk [form]
+    (when (and (fennel.list? form) (ast-contains? form ast))
+      (set found form)
+      (each [_ child (ipairs form)]
+        (walk child))))
+  (each [_ form (ipairs file.ast)]
+    (walk form))
+  found)
+
+(λ definition->range [server file definition]
+  "The whole form that defines the symbol, falling back to the binding itself
+   for definitions without source (function arguments, for example)."
+  (let [binding-range (ast->range server file definition.binding)
+        form (if (and (= :table (type definition.definition))
+                      (= :fn-arg definition.definition.type))
+                 nil
+                 (find-enclosing-form file definition.binding))]
+    (or (and form (ast->range server file form))
+        binding-range)))
+
+(λ nest-document-symbols [symbols]
+  "Nest symbols that are inside another symbol's range, so clients receive a
+   tree whose siblings do not overlap."
+  (table.sort symbols
+    (fn [a b]
+      (let [as a.range.start
+            bs b.range.start]
+        (if (= as.line bs.line)
+            (if (= as.character bs.character)
+                (position< b.range.end a.range.end)
+                (< as.character bs.character))
+            (< as.line bs.line)))))
+  (let [roots []
+        stack []]
+    (each [_ symbol (ipairs symbols)]
+      (while (and (> (length stack) 0)
+                  (not (range-strictly-contains? (. stack (length stack) :range)
+                                                 symbol.range)))
+        (table.remove stack))
+      (if (= 0 (length stack))
+          (table.insert roots symbol)
+          (let [parent (. stack (length stack))]
+            (set parent.children (or parent.children []))
+            (table.insert parent.children symbol)))
+      (table.insert stack symbol))
+    roots))
+
 (λ document-symbol-format [server file symbols]
   (let [symbols (icollect [_ {: symbol : definition} (ipairs symbols)]
                  (let [name (tostring symbol)
                        kind (definition->symbol-kind definition)
-                       range (ast->range server file definition.binding)]
+                       selection-range (ast->range server file definition.binding)
+                       range (definition->range server file definition)]
                    (when range
                      {: name
                       : kind
                       : range
-                      :selectionRange range})))]
-    ; the spec doesn't define an order, and not all clients sort the results
-    (table.sort symbols
-      (fn [a b]
-        (or (< a.range.start.line b.range.start.line)
-            (and (= a.range.start.line b.range.start.line)
-                 (< a.range.start.character b.range.start.character)))))
-    symbols))
+                      :selectionRange (or selection-range range)})))]
+    (nest-document-symbols symbols)))
 
 {: create-notification
  : create-request
