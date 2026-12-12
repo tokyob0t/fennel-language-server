@@ -9,6 +9,8 @@
   usage across the project
 * `workspace/diagnostic` reports lint and compile diagnostics for every Fennel
   file in the project
+* File watchers are registered dynamically so the workspace index refreshes
+  when files change outside the editor
 * Completing a module name offers an auto-import: `(local mod (require :mod))`
   is inserted at the top of the file (disable with `:auto-import false`)
 * Completing a macro name exported by a `macro-path` module inserts

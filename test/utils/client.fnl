@@ -44,6 +44,10 @@
     (message.create-request (next-id! self) :completionItem/resolve
      completion-item)))
 
+(fn initialized [self]
+  (fennel-ls.handle-one-message self.server
+    (message.create-notification :initialized {})))
+
 (fn workspace-symbol [self query]
   (fennel-ls.handle-one-message self.server
     (message.create-request (next-id! self) :workspace/symbol
@@ -156,6 +160,7 @@
              : pretend-this-file-exists!
              : completion
              : completion-item-resolve
+             : initialized
              : workspace-symbol
              : definition
              : hover
