@@ -44,6 +44,11 @@
     (message.create-request (next-id! self) :completionItem/resolve
      completion-item)))
 
+(fn workspace-symbol [self query]
+  (fennel-ls.handle-one-message self.server
+    (message.create-request (next-id! self) :workspace/symbol
+      {:query query})))
+
 (fn definition [self file position]
   (fennel-ls.handle-one-message self.server
     (message.create-request (next-id! self) :textDocument/definition
@@ -146,6 +151,7 @@
              : pretend-this-file-exists!
              : completion
              : completion-item-resolve
+             : workspace-symbol
              : definition
              : hover
              : references

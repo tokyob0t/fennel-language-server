@@ -1,6 +1,8 @@
 # Changelog
 
 ### Features
+* `workspace/symbol` lists top-level definitions and module fields from every
+  Fennel file in the project, backed by a lazily rebuilt cross-file index
 * Completing a module name offers an auto-import: `(local mod (require :mod))`
   is inserted at the top of the file (disable with `:auto-import false`)
 * Completing a macro name exported by a `macro-path` module inserts
