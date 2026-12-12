@@ -49,12 +49,12 @@ LSP json objects."
    :Constant 14 :String 15 :Number 16 :Boolean 17 :Array 18 :Object 19 :Key 20
    :Null 21 :EnumMember 22 :Struct 23 :Event 24 :Operator 25 :TypeParameter 26})
 
-(λ create-error [code message ?id ?data]
+(λ create-error [code ?message ?id ?data]
   {:jsonrpc "2.0"
    :id ?id
    :error {:code (or (. error-codes code) code)
            :data ?data
-           : message}})
+           :message (or ?message "unknown error")}})
 
 (λ create-request [id method ?params]
   {:jsonrpc "2.0"

@@ -13,6 +13,7 @@
                       (faith.run [module]))
   _ (faith.run
       [:test.json-rpc
+       :test.dispatch
        :test.string-processing
        :test.uri
        :test.capabilities
