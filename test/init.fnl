@@ -31,6 +31,7 @@
        :test.document-highlight
        :test.document-symbol
        :test.workspace-symbol
+       :test.workspace-diagnostic
        :test.signature-help
        :test.lint
        :test.code-action

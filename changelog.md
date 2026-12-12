@@ -7,6 +7,8 @@
   fields accessed through `require`
 * Renaming a module field updates its definition and every `module.field`
   usage across the project
+* `workspace/diagnostic` reports lint and compile diagnostics for every Fennel
+  file in the project
 * Completing a module name offers an auto-import: `(local mod (require :mod))`
   is inserted at the top of the file (disable with `:auto-import false`)
 * Completing a macro name exported by a `macro-path` module inserts

@@ -72,7 +72,7 @@ Every time the client sends a message, it gets handled by a function in the corr
          :inlayHintProvider {:workDoneProgress false}
          :diagnosticProvider {:workDoneProgress false
                               :interFileDependencies true
-                              :workspaceDiagnostics false}
+                              :workspaceDiagnostics true}
          :workspaceSymbolProvider {:workDoneProgress false}}]
          ;; :workspace {:workspaceFolders nil
          ;;             :fileOperations {:didCreate nil
@@ -311,6 +311,17 @@ Every time the client sends a message, it gets handled by a function in the corr
     (lint.add-lint-diagnostics server file)
     {:kind "full"
      :items file.diagnostics}))
+
+(λ requests.workspace/diagnostic [server _send _params]
+  (let [items []]
+    (each [_ file (ipairs (index.all-files server))]
+      (set file.diagnostics nil)
+      (lint.add-lint-diagnostics server file)
+      (table.insert items
+        {:kind "full"
+         :uri file.uri
+         :items file.diagnostics}))
+    {:items items}))
 
 (fn push-diagnostics [server file]
   (when (not server.client-capable-of-pull-diagnostics?)

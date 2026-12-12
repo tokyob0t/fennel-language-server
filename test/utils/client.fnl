@@ -124,6 +124,11 @@
      {: position
       :textDocument {:uri file}})))
 
+(fn workspace-diagnostic [self]
+  (fennel-ls.handle-one-message self.server
+    (message.create-request (next-id! self) :workspace/diagnostic
+      {:previousResultIds []})))
+
 (fn diagnostic [self file ?previousResultId]
   (fennel-ls.handle-one-message self.server
     (message.create-request (next-id! self) :textDocument/diagnostic
@@ -166,6 +171,7 @@
              : prepare-rename
              : code-action
              : diagnostic
+             : workspace-diagnostic
              : did-save}})
 
 {: client-mt
