@@ -11,6 +11,8 @@
   file in the project
 * File watchers are registered dynamically so the workspace index refreshes
   when files change outside the editor
+* Inlay hints also cover `(: obj :method ...)` calls, skipping the receiver and
+  method name
 * Completing a module name offers an auto-import: `(local mod (require :mod))`
   is inserted at the top of the file (disable with `:auto-import false`)
 * Completing a macro name exported by a `macro-path` module inserts
