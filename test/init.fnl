@@ -30,6 +30,7 @@
        :test.references
        :test.document-highlight
        :test.document-symbol
+       :test.workspace-symbol
        :test.signature-help
        :test.lint
        :test.code-action

@@ -9,6 +9,7 @@ Every time the client sends a message, it gets handled by a function in the corr
 (local message   (require :fennel-ls.message))
 (local files     (require :fennel-ls.files))
 (local config    (require :fennel-ls.config))
+(local index     (require :fennel-ls.index))
 (local analyzer  (require :fennel-ls.analyzer))
 (local macro-imports (require :fennel-ls.macro-imports))
 (local formatter (require :fennel-ls.formatter))
@@ -71,8 +72,8 @@ Every time the client sends a message, it gets handled by a function in the corr
          :inlayHintProvider {:workDoneProgress false}
          :diagnosticProvider {:workDoneProgress false
                               :interFileDependencies true
-                              :workspaceDiagnostics false}}]
-         ;; :workspaceSymbolProvider nil
+                              :workspaceDiagnostics false}
+         :workspaceSymbolProvider {:workDoneProgress false}}]
          ;; :workspace {:workspaceFolders nil
          ;;             :fileOperations {:didCreate nil
          ;;                              :willCreate nil
@@ -83,6 +84,9 @@ Every time the client sends a message, it gets handled by a function in the corr
          ;; :experimental nil)
     {: capabilities
      :serverInfo {:name "fennel-ls" :version utils.version}}))
+
+(λ requests.workspace/symbol [server _send params]
+  (index.workspace-symbols server (?. params :query)))
 
 (λ requests.textDocument/definition [server _send {: position :textDocument {: uri}}]
   (let [file (files.get-by-uri server uri)
@@ -274,18 +278,21 @@ Every time the client sends a message, it gets handled by a function in the corr
 (λ notifications.textDocument/didChange [server _send {: contentChanges :textDocument {: uri}}]
   (let [file (files.get-by-uri server uri)
         file (files.set-uri-contents server uri (utils.apply-changes file.text contentChanges server.position-encoding))]
+    (index.invalidate-uri! server uri)
     (when (macro-imports.macro-file? file)
       (macro-imports.invalidate-uri! server uri))
     (push-diagnostics server file)))
 
 (λ notifications.textDocument/didOpen [server _send {:textDocument {: text : uri}}]
   (local file (files.set-uri-contents server uri text))
+  (index.invalidate-uri! server uri)
   (push-diagnostics server file)
   (set file.open? true))
 
 (λ notifications.textDocument/didSave [server _send {:textDocument {: uri}}]
   (set server.module-list nil)
   (set server.module-list-key nil)
+  (index.invalidate-uri! server uri)
   (let [file (files.get-by-uri server uri)]
     (when (or (and file (macro-imports.macro-file? file))
               (utils.endswith uri "flsproject.fnl"))
@@ -301,7 +308,20 @@ Every time the client sends a message, it gets handled by a function in the corr
   (each [k (pairs fennel.macro-loaded)] (tset fennel.macro-loaded k nil))
   ;; TODO only reload from disk if we didn't get a didSave, instead of always
   (files.flush-uri server uri)
+  (index.invalidate-uri! server uri)
   (tset server.files-pending-lint uri nil))
+
+(λ notifications.workspace/didChangeWatchedFiles [server _send {:changes changes}]
+  (var config-changed? false)
+  (each [_ {: uri :type _change-type} (ipairs changes)]
+    (index.invalidate-uri! server uri)
+    (when (not (?. server.files uri :open?))
+      (files.flush-uri server uri))
+    (when (or (utils.endswith uri "flsproject.fnl")
+              (string.find uri ".fennel-ls/docsets/" 1 true))
+      (set config-changed? true)))
+  (when config-changed?
+    (config.reload server)))
 
 (λ requests.shutdown [_server _send]
   "The server still needs to respond to this request, so the program can't close yet. Just wait until notifications.exit"
