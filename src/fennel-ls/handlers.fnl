@@ -208,46 +208,79 @@ Every time the client sends a message, it gets handled by a function in the corr
       :completionItem/resolve requests.completionItem/resolve}
      (require :fennel-ls.completion))
 
+(fn symbol-parts [symbol]
+  (utils.multi-sym-split (tostring symbol)))
+
+(fn rename-segment [symbol target-name field?]
+  "The 1-based segment of `symbol` to replace, or nil when it does not name
+   the target."
+  (let [parts (symbol-parts symbol)
+        n (length parts)]
+    (if field?
+        (when (= target-name (. parts n)) n)
+        (when (= target-name (. parts 1)) 1))))
+
+(fn rename-changes [server new-name target-name field? entries]
+  (let [changes {}
+        seen {}]
+    (each [_ {:file other :symbol symbol} (ipairs entries)]
+      (case (rename-segment symbol target-name field?)
+        segment
+        (case (message.multisym->range server other symbol segment)
+          range
+          (let [uri other.uri
+                key (.. uri ":"
+                         range.start.line ":" range.start.character ":"
+                         range.end.line ":" range.end.character)
+                edits (or (. changes uri) [])]
+            (when (not (. seen key))
+              (tset seen key true)
+              (table.insert edits {:range range :newText new-name})
+              (tset changes uri edits))))))
+    (each [_ edits (pairs changes)]
+      (table.sort edits
+        (fn [a b]
+          (or (> a.range.start.line b.range.start.line)
+              (and (= a.range.start.line b.range.start.line)
+                   (> a.range.start.character b.range.start.character))))))
+    changes))
+
 (λ requests.textDocument/rename [server _send {: position :textDocument {: uri} :newName new-name}]
   (let [file (files.get-by-uri server uri)
         byte (utils.position->byte file.text position server.position-encoding)]
-    (case-try (analyzer.find-symbol server file byte)
+    (case (analyzer.find-symbol server file byte)
       symbol
-      (analyzer.find-nearest-definition server file symbol symbol.bytestart)
-      ;; TODO we are assuming that every reference is in the same file
-      {: referenced-by : file : binding}
-      (let [usages (icollect [_ {: symbol} (ipairs referenced-by)
-                              &into [{:range (message.multisym->range
-                                              server file binding 1)
-                                      :newText new-name}]]
-                     (if (and (. file.lexical symbol)
-                              (not (rawequal symbol binding)))
-                       {:newText new-name
-                        :range (message.multisym->range server file symbol 1)}))]
-
-        ;; NOTE: I don't care about encoding here because we just need the relative positions
-        (table.sort usages
-          #(> (utils.position->byte file.text $1.range.start :utf-8)
-              (utils.position->byte file.text $2.range.start :utf-8)))
-        (var prev {})
-        (let [usages-dedup (icollect [_ edit (ipairs usages)]
-                             (when (or (not= edit.range.start.line prev.line)
-                                       (not= edit.range.start.character prev.character))
-                               (set prev edit.range.start)
-                               edit))]
-          {:changes {file.uri usages-dedup}}))
-      (catch _ nil))))
+      (let [target (analyzer.find-nearest-definition server file symbol byte)
+            binding (?. target :binding)
+            target-file (?. target :file)]
+        (when (and binding target-file)
+          (let [target-parts (symbol-parts binding)
+                field? (> (length target-parts) 1)
+                target-name (. target-parts (length target-parts))
+                {: declarations : references} (index.references server file symbol byte)
+                entries (icollect [_ reference (ipairs references) &into declarations]
+                          reference)
+                changes (rename-changes server new-name target-name field? entries)]
+            (when (next changes)
+              {:changes changes}))))
+      _ nil)))
 
 (λ requests.textDocument/prepareRename [server send_ {: position :textDocument {: uri}}]
   (let [file (files.get-by-uri server uri)
         byte (utils.position->byte file.text position server.position-encoding)]
-    (case-try (analyzer.find-symbol server file byte)
+    (case (analyzer.find-symbol server file byte)
       symbol
-      (analyzer.find-nearest-definition server file symbol symbol.bytestart)
-      ;; TODO we are assuming that every reference is in the same file
-      {:referenced-by x1_ : file :binding x2_}
-      (message.multisym->range server file symbol 1)
-      (catch _ nil))))
+      (let [target (analyzer.find-nearest-definition server file symbol byte)
+            binding (?. target :binding)
+            target-file (?. target :file)]
+        (when (and binding target-file)
+          (let [target-parts (symbol-parts binding)
+                field? (> (length target-parts) 1)
+                target-name (. target-parts (length target-parts))]
+            (case (rename-segment symbol target-name field?)
+              segment (message.multisym->range server file symbol segment)
+              _ nil))))
+      _ nil)))
 
 (fn pos<= [pos-1 pos-2]
   (or (< pos-1.line pos-2.line)

@@ -5,6 +5,8 @@
   Fennel file in the project, backed by a lazily rebuilt cross-file index
 * `textDocument/references` follows definitions across files, including module
   fields accessed through `require`
+* Renaming a module field updates its definition and every `module.field`
+  usage across the project
 * Completing a module name offers an auto-import: `(local mod (require :mod))`
   is inserted at the top of the file (disable with `:auto-import false`)
 * Completing a macro name exported by a `macro-path` module inserts
