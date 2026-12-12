@@ -363,6 +363,25 @@ Every time the client sends a message, it gets handled by a function in the corr
   (index.invalidate-uri! server uri)
   (tset server.files-pending-lint uri nil))
 
+(λ notifications.initialized [server send _params]
+  (when (and server.root-uri
+             (?. server.client-capabilities
+                 :workspace :didChangeWatchedFiles :dynamicRegistration))
+    (let [id server.next-request-id]
+      (set server.next-request-id (+ id 1))
+      (send
+        (message.create-request
+          id :client/registerCapability
+          {:registrations
+           [{:id "fennel-ls-watched-files"
+             :method "workspace/didChangeWatchedFiles"
+             :registerOptions
+             {:watchers [{:globPattern "**/*.fnl"}
+                         {:globPattern "**/*.fnlm"}
+                         {:globPattern "**/.flsproject.fnl"}
+                         {:globPattern "**/flsproject.fnl"}
+                         {:globPattern "**/.fennel-ls/docsets/**"}]}}]})))))
+
 (λ notifications.workspace/didChangeWatchedFiles [server _send {:changes changes}]
   (var config-changed? false)
   (each [_ {: uri :type _change-type} (ipairs changes)]

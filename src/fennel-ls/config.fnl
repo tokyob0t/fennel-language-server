@@ -193,6 +193,8 @@ However, when not an option, fennel-ls will fall back to positionEncoding=\"utf-
   (set server.modules {})
   (set server.macro-modules {})
   (set server.root-uri params.rootUri)
+  (set server.client-capabilities params.capabilities)
+  (set server.next-request-id 1)
   (index.initialize server)
   (set server.position-encoding (choose-position-encoding params))
   (set server.client-capable-of-good-completions?
