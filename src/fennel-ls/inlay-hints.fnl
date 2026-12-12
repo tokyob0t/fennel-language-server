@@ -30,37 +30,64 @@ functions, macros, and docsets already carry."
             (table.insert names name))))
       names)))
 
+(fn method-call-info [server file call]
+  "Resolve the method called by `(obj:method ...)` or `(: obj :method ...)`.
+   The returned `span-start` is the first argument span that belongs to the
+   method's parameters."
+  (let [head (. call 1)
+        head-name (and (fennel.sym? head) (tostring head))]
+    (if (and head-name (string.find head-name ":" 1 true))
+        {:definition (analyzer.find-definition server file head)
+         :span-start 1
+         :self? true}
+        (and (= head-name ":")
+             (>= (length call) 3)
+             (fennel.sym? (. call 2))
+             (= :string (type (. call 3))))
+        (let [object (. call 2)
+              method (. call 3)]
+          {:definition (analyzer.search server file object
+                                        {:stop-early? false}
+                                        {:stack [method]})
+           :span-start 3
+           :self? true}))))
+
 (fn call-hints [server file call range-start range-end]
   (let [head (. call 1)
         call-start (utils.get-ast-info call :bytestart)
-        call-end (utils.get-ast-info call :byteend)]
-    (when (and (fennel.sym? head)
+        call-end (utils.get-ast-info call :byteend)
+        method-info (method-call-info server file call)
+        definition (or (?. method-info :definition)
+                       (and (not (special-call? file call))
+                            (analyzer.find-definition server file head)))]
+    (when (and definition
                call-start call-end
                (<= call-start range-end)
-               (>= call-end range-start)
-               (not (special-call? file call)))
-      (let [definition (analyzer.find-definition server file head)
-            metadata (and definition (navigate.getmetadata server definition))
+               (>= call-end range-start))
+      (let [metadata (navigate.getmetadata server definition)
             names (arglist-names (?. metadata :fnl/arglist))
-            spans (source-positions.argument-spans file call)]
+            spans (source-positions.argument-spans file call)
+            span-start (or (?. method-info :span-start) 1)]
         (when (and names spans (= (length spans) (- (length call) 1)))
-          ;; an explicit `self` in the arglist is implicit in `(obj:method)`
-          (let [method? (not= nil (string.find (tostring head) ":" 1 true))
-                offset (if (and method? (= "self" (. names 1))) 1 0)
+          ;; an explicit `self` in the arglist is implicit in method calls
+          (let [offset (if (and (?. method-info :self?) (= "self" (. names 1)))
+                           1
+                           0)
                 hints []]
             (each [i span (ipairs spans)]
-              (let [name (. names (+ i offset))]
-                (when (and name
-                           (not= name "...")
-                           (<= span.start range-end)
-                           (>= span.end range-start))
-                  (table.insert hints
-                    {:position (utils.byte->position file.text
-                                                      span.start
-                                                      server.position-encoding)
-                     :label (.. name ":")
-                     :kind 2
-                     :paddingRight true}))))
+              (when (>= i span-start)
+                (let [name (. names (+ (- i span-start) 1 offset))]
+                  (when (and name
+                             (not= name "...")
+                             (<= span.start range-end)
+                             (>= span.end range-start))
+                    (table.insert hints
+                      {:position (utils.byte->position file.text
+                                                        span.start
+                                                        server.position-encoding)
+                       :label (.. name ":")
+                       :kind 2
+                       :paddingRight true})))))
             hints))))))
 
 (λ inlay-hints [server file range]
