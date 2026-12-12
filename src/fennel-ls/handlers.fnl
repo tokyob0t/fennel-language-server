@@ -124,19 +124,27 @@ Every time the client sends a message, it gets handled by a function in the corr
                                                    :context {:includeDeclaration
                                                              include-declaration?}}]
   (let [file (files.get-by-uri server uri)
-        byte (utils.position->byte file.text position server.position-encoding)]
-    (case-try (analyzer.find-symbol server file byte)
+        byte (utils.position->byte file.text position server.position-encoding)
+        result []
+        seen {}]
+    (fn add-location [{:file other :symbol reference}]
+      (case (message.range-and-uri server other reference)
+        location (let [range location.range
+                       key (.. other.uri ":"
+                                range.start.line ":" range.start.character ":"
+                                range.end.line ":" range.end.character)]
+                   (when (not (. seen key))
+                     (tset seen key true)
+                     (table.insert result location)))))
+    (case (analyzer.find-symbol server file byte)
       symbol
-      (analyzer.find-nearest-definition server file symbol byte)
-      {: referenced-by : file : binding}
-      (let [result (icollect [_ {: symbol} (ipairs referenced-by)]
-                     (message.range-and-uri server file symbol))]
+      (let [{: declarations : references} (index.references server file symbol byte)]
+        (each [_ reference (ipairs references)]
+          (add-location reference))
         (when include-declaration?
-          (table.insert result
-            (message.range-and-uri server file binding)))
-        ;; TODO don't include duplicates
-        result)
-      (catch _ nil))))
+          (each [_ declaration (ipairs declarations)]
+            (add-location declaration)))
+        result))))
 
 (λ requests.textDocument/signatureHelp [server
                                         _send
