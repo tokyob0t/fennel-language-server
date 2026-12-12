@@ -29,7 +29,11 @@ from upstream. It provides intelligent editing features for Fennel files.
 - **Editor features** — `documentColor` and `colorPresentation` for
   `love.graphics.setColor` and `love.graphics.setBackgroundColor`, so colors
   can be edited in place; inlay hints name the arguments of a call from its
-  `fnl/arglist` metadata.
+  `fnl/arglist` metadata, including method calls.
+- **Project-wide features** — `workspace/symbol`, references across files,
+  module-field rename, workspace diagnostics, and document links for `require`
+  module strings, backed by a lazily rebuilt workspace index. File watchers and
+  `workspace/didRenameFiles` keep the index fresh.
 - **Project-local docsets** — docsets in `.fennel-ls/docsets/` are discovered
   and enabled automatically (`.lua` or `.fnl`), with no home-directory setup.
 - **Documentation** — the generated lint reference (`docs/lints.md`) is
