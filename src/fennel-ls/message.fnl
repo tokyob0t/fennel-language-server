@@ -91,13 +91,16 @@ LSP json objects."
                          :edit {:changes {uri changes}}}))
 
 (λ call->signature-help [_server _file _call signature active-parameter]
+  "Format a signature response, keeping `activeParameter` inside the declared
+   parameters. Negative values mean the cursor is before the first argument,
+   and a signature without parameters has no active parameter at all."
   (let [params-count (length signature.parameters)]
     {:signatures [signature]
      :activeSignature 0 ; we only ever have one signature
-     :activeParameter (if (<= params-count active-parameter)
-                          (- params-count 1)
-                          (<= 0 active-parameter)
-                          active-parameter)}))
+     :activeParameter (when (and active-parameter
+                                 (< -1 active-parameter)
+                                 (< 0 params-count))
+                        (math.min active-parameter (- params-count 1)))}))
 
 (λ multisym->range [server file ast n]
   (let [spl (utils.multi-sym-split ast)]

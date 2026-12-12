@@ -13,6 +13,8 @@
 ### Changes
 * Signature help tracks the active argument when the cursor is on a literal or
   whitespace, not only when it is on a symbol
+* Signature help never reports an out-of-range `activeParameter`: signatures
+  without parameters omit it, and extra arguments clamp to the last parameter
 
 ## 0.3.0 / 2026-12-10
 
