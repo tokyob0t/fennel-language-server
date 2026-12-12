@@ -16,6 +16,8 @@ Every time the client sends a message, it gets handled by a function in the corr
 (local colors    (require :fennel-ls.color))
 (local formatting (require :fennel-ls.formatting))
 (local inlay-hints (require :fennel-ls.inlay-hints))
+(local compiler (require :fennel-ls.compiler))
+(local source-positions (require :fennel-ls.source-positions))
 (local utils     (require :fennel-ls.utils))
 (local fennel    (require :fennel))
 
@@ -51,7 +53,8 @@ Every time the client sends a message, it gets handled by a function in the corr
          :documentSymbolProvider {:workDoneProgress false}
          :codeActionProvider {:workDoneProgress false}
          ;; :codeLensProvider nil
-         ;; :documentLinkProvider nil
+         :documentLinkProvider {:workDoneProgress false
+                                :resolveProvider false}
          :colorProvider {:workDoneProgress false}
          :documentFormattingProvider (when server.configuration.fnlfmt
                                        {:workDoneProgress false})
@@ -187,6 +190,27 @@ Every time the client sends a message, it gets handled by a function in the corr
   (let [file (files.get-by-uri server uri)
         symbols (analyzer.find-document-symbols server file)]
     (message.document-symbol-format server file symbols)))
+
+(λ requests.textDocument/documentLink [server _send {:textDocument {: uri}}]
+  (let [file (files.get-by-uri server uri)
+        links []]
+    (compiler.compile server file)
+    (each [call _ (pairs file.require-calls)]
+      (let [module (. call 2)]
+        (when (= :string (type module))
+          (case (files.get-by-module server module file.macro-file?)
+            target
+            (let [span (. (source-positions.argument-spans file call) 1)]
+              (when span
+                (table.insert links
+                  {:range
+                   {:start (utils.byte->position file.text span.start
+                                                 server.position-encoding)
+                    :end (utils.byte->position file.text (+ span.end 1)
+                                               server.position-encoding)}
+                   :target target.uri
+                   :tooltip (.. "Open module " module)})))))))
+    links))
 
 (λ requests.textDocument/documentColor [server _send {:textDocument {: uri}}]
   (let [file (files.get-by-uri server uri)]
