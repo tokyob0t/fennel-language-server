@@ -29,8 +29,12 @@ In general, this involves:
   nil)
 
 (λ handle-bad-response [_server _send _id err]
-  ;; Handle a message indicating an error. Right now, it just crashes the server.
-  (error (.. "Client sent fennel-ls an error: " err.code)))
+  ;; The client rejected a request we sent (or reported an error).
+  ;; Registrations are optional, so report it without taking the server down.
+  (io.stderr:write
+    (.. "fennel-ls: client error response: "
+        (tostring (or (?. err :message) (?. err :code) err))
+        "\n")))
 
 (λ handle-notification [server send method ?params]
   ;; Call the appropriate notification handler.
@@ -52,14 +56,16 @@ Takes:
     (handle-request server send id method ?params)
     {:jsonrpc "2.0" : method :params ?params}
     (handle-notification server send method ?params)
-    {:jsonrpc "2.0" : id : result}
-    (handle-response server send id result)
     {:jsonrpc "2.0" : id :error err}
     (handle-bad-response server send id err)
+    ;; dkjson turns a JSON `null` result into `nil`, so this pattern must not
+    ;; require a `result` field. It also catches responses with no result at all.
+    {:jsonrpc "2.0" : id}
+    (handle-response server send id msg.result)
     (str :string)
     (send (message.create-error :ParseError str))
     _
-    (send (message.create-error :BadMessage nil msg.id)))
+    (send (message.create-error :InvalidRequest "invalid message" (?. msg :id))))
   (while (next server.queue)
     (send (table.remove server.queue 1))))
 

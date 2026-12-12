@@ -32,6 +32,11 @@
 * Signature help never reports an out-of-range `activeParameter`: signatures
   without parameters omit it, and extra arguments clamp to the last parameter
 
+### Bug Fixes
+* The server no longer crashes when a client replies to a request with
+  `result: null`, rejects a request, or sends an unexpected message; malformed
+  messages now get an `InvalidRequest` error response
+
 ## 0.3.0 / 2026-12-10
 
 ### Features
