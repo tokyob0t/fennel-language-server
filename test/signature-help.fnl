@@ -122,6 +122,34 @@
            {:signature signature :activeParameter active :parameters parameters}))
   nil)
 
+(fn test-zero-arguments []
+  (check "(fn func [] :ok)
+          (func |)"
+         {:signature "(func )"
+          :activeParameter nil
+          :parameters []})
+
+  (check "(fn func [] :ok)
+          (func|)"
+         {:signature "(func )"
+          :activeParameter nil
+          :parameters []}))
+
+(fn test-clamping []
+  (check "(fn func [a] nil)
+          (func 1 2 3 |)"
+         {:signature "(func a)"
+          :activeParameter 0
+          :parameters [{:label [6 7]}]}))
+
+(fn test-nested-call []
+  (check "(fn outer [a b] nil)
+          (fn inner [x y] nil)
+          (outer (inner 1 |))"
+         {:signature "(inner x y)"
+          :activeParameter 1
+          :parameters [{:label [7 8]} {:label [9 10]}]}))
+
 (fn test-literals []
   (check "(fn func [arg1 arg2] (print :hello))
           (func arg 10|2)"
@@ -298,6 +326,9 @@
 {: test-fn-definition
  : test-local-function
  : test-literal-arguments
+ : test-zero-arguments
+ : test-clamping
+ : test-nested-call
  : test-literals
  : test-vararg
  : test-lua-builtin
