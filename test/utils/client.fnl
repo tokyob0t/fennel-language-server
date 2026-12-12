@@ -153,6 +153,11 @@
       :textDocument {:uri file}
       :context {:diagnostics []}})))
 
+(fn did-rename-files [self files]
+  (fennel-ls.handle-one-message self.server
+    (message.create-notification :workspace/didRenameFiles
+      {:files files})))
+
 (fn did-save [self file]
   (fennel-ls.handle-one-message self.server
     (message.create-notification :textDocument/didSave
@@ -183,6 +188,7 @@
              : code-action
              : diagnostic
              : workspace-diagnostic
+             : did-rename-files
              : did-save}})
 
 {: client-mt

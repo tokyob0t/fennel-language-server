@@ -15,6 +15,8 @@
   method name
 * `textDocument/documentLink` makes the module string in `(require :mod)`
   clickable and opens the module file
+* `workspace/didRenameFiles` invalidates the index and module caches when
+  files are moved outside the editor
 * Completing a module name offers an auto-import: `(local mod (require :mod))`
   is inserted at the top of the file (disable with `:auto-import false`)
 * Completing a macro name exported by a `macro-path` module inserts

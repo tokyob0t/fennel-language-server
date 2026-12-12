@@ -32,6 +32,7 @@
        :test.document-symbol
        :test.workspace-symbol
        :test.workspace-watch
+       :test.workspace-rename
        :test.document-link
        :test.workspace-diagnostic
        :test.signature-help
