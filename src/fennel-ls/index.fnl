@@ -205,14 +205,15 @@ configuration changes."
             (table.insert declarations {:file result.file :symbol result.binding})))))
     (each [_ other (ipairs (all-files server))]
       (each [reference _ (pairs other.references)]
-        (let [early (. other.references reference :target)]
+        (when (. other.lexical reference)
+          (let [early (. other.references reference :target)]
           (if (same-target? keys early)
               (table.insert references {:file other :symbol reference})
               (when (= name (last-segment reference))
                 (let [full (analyzer.search server other reference
                                             {:stop-early? false} {})]
-                  (when (same-target? keys full)
-                    (table.insert references {:file other :symbol reference}))))))))
+                    (when (same-target? keys full)
+                      (table.insert references {:file other :symbol reference})))))))))
     {: declarations : references}))
 
 (λ workspace-symbols [server query]
