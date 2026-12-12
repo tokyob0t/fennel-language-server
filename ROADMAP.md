@@ -73,17 +73,21 @@ diagnostics, `--fix`, `--config`, plugin lints, 24 lints, docsets,
 
 ## Status
 
-Completed: **F1.5**, **F1.6**, **F1.7**, **F2.1**, **F2.2**, **F2.3**, **F2.4**,
-**F2.5**, **F2.7**, **F2.8**, **F3.6**, **F3.10**, **F4.1**, **F4.2**, **F4.3**,
-**F4.4**, **F4.5**, **F4.6**, **F4.7**, **F4.9**, **F4.10**, **F5.1**, **F5.5**.
+Completed: **F1.1**, **F1.2**, **F1.3**, **F1.4**, **F1.6**, **F1.7**, **F1.8**,
+**F2.1**, **F2.2**, **F2.3**, **F2.4**, **F2.5**, **F2.7**, **F2.8**, **F3.6**,
+**F3.10**, **F4.1**, **F4.2**, **F4.3**, **F4.4**, **F4.5**, **F4.6**, **F4.7**,
+**F4.9**, **F4.10**, **F5.1**, **F5.5**.
 
-Partial: **F5.2** — `.flsproject.fnl` is discovered; XDG and parent-directory
-discovery are not. **F5.4** — tag-driven releases publish a portable tarball and
-checksum; the per-OS matrix and native binaries are not done.
+Partial: **F1.5** — `documentColor` covers the LÖVE color setters only.
+**F5.2** — `.flsproject.fnl` is discovered; XDG and parent-directory discovery
+are not. **F5.4** — tag-driven releases publish a portable tarball and checksum;
+the per-OS matrix and native binaries are not done.
 
-Completed beyond the roadmap: macro hover, macro completions, macro signature
-help, destructuring key completions, project-local docset discovery, the
-committed lint reference, CI, branch protection, and the release pipeline. See
+Completed beyond the roadmap: the cross-file workspace index, dynamic file
+watcher registration, `workspace/didRenameFiles` invalidation, document links
+for `require` modules, macro hover, macro completions, macro signature help,
+destructuring key completions, project-local docset discovery, the committed
+lint reference, CI, branch protection, and the release pipeline. See
 `changelog.md` for details.
 
 ---
