@@ -1,6 +1,10 @@
 # Changelog
 
 ### Features
+* Project configuration is JSON-only in `.flsproject.json`, with a generated
+  JSON Schema published at `docs/flsproject.schema.json` (use `$schema` for
+  editor validation and completion), a local example, and precise JSON
+  diagnostic ranges for invalid settings
 * `textDocument/documentSymbol` reports the whole form that defines each symbol
   and nests definitions inside their parent, so breadcrumbs such as
   `nvim-navic` follow the cursor through function bodies
@@ -30,6 +34,10 @@
   enabled automatically (`.lua` or `.fnl`)
 
 ### Changes
+* Legacy `.flsproject.fnl` and `flsproject.fnl` configurations are no longer
+  loaded; when no `.flsproject.json` exists, startup warns the user to migrate
+  (the old non-dot `flsproject.json` is also ignored). `--config` now expects
+  JSON
 * Signature help tracks the active argument when the cursor is on a literal or
   whitespace, not only when it is on a symbol
 * Signature help never reports an out-of-range `activeParameter`: signatures

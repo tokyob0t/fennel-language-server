@@ -780,23 +780,31 @@ Instead, use:
 
 # invalid-flsproject-settings
 ## What it does
-Checks if the flsproject file's settings are valid.
+Checks if the `.flsproject.json` configuration file's settings are valid.
 
 ## Why is this bad?
-Invalid settings in the flsproject file won't configure fennel-ls.
+Invalid settings in `.flsproject.json` won't configure fennel-ls.
 
 ## Example
-```fnl
+```json
 
-{:fennel-macro-path "macros/?.mfnl"}
+{
+
+  "fennel-macro-path": "macros/?.mfnl"
+
+}
 
 ```
 
 Instead, use:
 
-```fnl
+```json
 
-{:macro-path "macros/?.mfnl"}
+{
+
+  "macro-path": "macros/?.mfnl"
+
+}
 
 ```
 

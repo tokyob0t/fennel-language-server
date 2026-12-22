@@ -17,7 +17,7 @@
 (local {: server : uri}
   (create-client {:main.fnl "(local {: make-compiler-env} (require :fennel.specials))
                              (make-compiler-env)"
-                  :flsproject.fnl "{:fennel-path \"build/fennel/src/?.fnl\"}"}))
+                  :.flsproject.json "{\"fennel-path\": \"build/fennel/src/?.fnl\"}"}))
 
 (set server.root-uri "file://.")
 

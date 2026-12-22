@@ -249,9 +249,17 @@ Handles grabbing the documentation from sources other than fennel code;
                   (fennel.view (doto (icollect [k (pairs lua-versions)] k)
                                      table.sort))))))
 
+(fn known-lua-versions []
+  (doto (icollect [k (pairs lua-versions)] k)
+    table.sort))
+
 (λ validate-libraries [libraries invalid]
   (collect [library-name enabled? (pairs libraries)]
-    (if (not enabled?)
+    (if (not= :boolean (type enabled?))
+        (do
+          (invalid (.. "library setting for " library-name " must be a boolean"))
+          (values library-name false))
+        (not enabled?)
         (values library-name false)
         (if (or (. workspace-docsets library-name)
                 (global-docset-path library-name))
@@ -271,4 +279,5 @@ Handles grabbing the documentation from sources other than fennel code;
  : reload
  : validate-lua-version
  : validate-libraries
+ : known-lua-versions
  : literals}

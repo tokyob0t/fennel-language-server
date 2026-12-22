@@ -30,7 +30,7 @@ body:
       label: Minimal reproduction
       description: |
         The smallest Fennel file that shows the problem. If it depends on your
-        configuration, include the relevant `flsproject.fnl` too.
+        configuration, include the relevant `.flsproject.json` too.
       render: fennel
       placeholder: |
         (local x {:foo 1})
@@ -82,8 +82,8 @@ body:
     id: config
     attributes:
       label: Configuration
-      description: Your `flsproject.fnl`, if you have one.
-      render: fennel
+      description: Your `.flsproject.json`, if you have one.
+      render: json
     validations:
       required: false
 

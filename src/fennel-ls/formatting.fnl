@@ -1,6 +1,6 @@
 "Formatting
 Delegates whole-document formatting to an external command (fnlfmt by
-default). The command is opt-in through `flsproject.fnl`, and any failure
+default). The command is opt-in through `.flsproject.json`, and any failure
 (disabled, missing binary, non-zero exit) returns nil so the editor keeps the
 buffer untouched."
 

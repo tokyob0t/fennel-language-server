@@ -79,8 +79,8 @@ Completed: **F1.1**, **F1.2**, **F1.3**, **F1.4**, **F1.6**, **F1.7**, **F1.8**,
 **F4.9**, **F4.10**, **F5.1**, **F5.5**.
 
 Partial: **F1.5** — `documentColor` covers the LÖVE color setters only.
-**F5.2** — `.flsproject.fnl` is discovered; XDG and parent-directory discovery
-are not. **F5.4** — tag-driven releases publish a portable tarball and checksum;
+**F5.2** — `.flsproject.json` is discovered with a generated JSON Schema; XDG
+and parent-directory discovery are not. **F5.4** — tag-driven releases publish a portable tarball and checksum;
 the per-OS matrix and native binaries are not done.
 
 Completed beyond the roadmap: the cross-file workspace index, dynamic file
@@ -123,7 +123,7 @@ stay cheap.
 
 *F1.7* — `formatter.fnl` explicitly states fennel-ls does not format user code.
 Keep that boundary: shell out, never reimplement. The feature must be off unless
-enabled in `flsproject.fnl`, and must fail silently when the binary is absent.
+enabled in `.flsproject.json`, and must fail silently when the binary is absent.
 
 ---
 

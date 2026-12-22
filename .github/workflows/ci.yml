@@ -54,3 +54,6 @@ jobs:
           else
             echo "check-lint-docs target not present; skipping"
           fi
+
+      - name: Check generated config schema is current
+        run: make check-schema

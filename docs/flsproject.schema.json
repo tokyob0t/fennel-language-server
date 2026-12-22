@@ -1,0 +1,182 @@
+{
+  "$schema":"http://json-schema.org/draft-07/schema#",
+  "$id":"https://raw.githubusercontent.com/tokyob0t/fennel-language-server/main/docs/flsproject.schema.json",
+  "title":"fennel-ls configuration",
+  "description":"Configuration for fennel-ls in .flsproject.json.",
+  "type":"object",
+  "additionalProperties":false,
+  "properties":{
+    "$schema":{
+      "type":"string",
+      "description":"JSON Schema URL for .flsproject.json."
+    },
+    "auto-import":{
+      "type":"boolean",
+      "description":"Offer auto-import completions for modules and macros when true.",
+      "default":true
+    },
+    "compiler-instruction-limit":{
+      "type":"number",
+      "description":"Maximum number of VM instructions used to compile a single form; -1 disables the limit.",
+      "default":-1
+    },
+    "extra-globals":{
+      "type":"string",
+      "description":"Space-separated list of additional global identifiers that are allowed.",
+      "default":""
+    },
+    "fennel-path":{
+      "type":"string",
+      "description":"Semicolon-separated search path for Fennel modules.",
+      "default":"./?.fnl;./?/init.fnl;src/?.fnl;src/?/init.fnl"
+    },
+    "fnlfmt":{
+      "type":"boolean",
+      "description":"Enable whole-document formatting with fnlfmt when true.",
+      "default":false
+    },
+    "fnlfmt-command":{
+      "type":"string",
+      "description":"Command used to format documents when fnlfmt is enabled.",
+      "default":"fnlfmt"
+    },
+    "libraries":{
+      "type":"object",
+      "description":"Docset libraries to load. Keys are docset names; values enable or disable them.",
+      "additionalProperties":{
+        "type":"boolean"
+      },
+      "default":{
+      }
+    },
+    "lints":{
+      "type":"object",
+      "description":"Lint settings. Keys are lint names; values enable or disable them.",
+      "properties":{
+        "bad-unpack":{
+          "type":"boolean",
+          "default":true
+        },
+        "deprecated-special":{
+          "type":"boolean",
+          "default":true
+        },
+        "duplicate-table-keys":{
+          "type":"boolean",
+          "default":true
+        },
+        "empty-do":{
+          "type":"boolean",
+          "default":true
+        },
+        "empty-let":{
+          "type":"boolean",
+          "default":true
+        },
+        "inline-unpack":{
+          "type":"boolean",
+          "default":true
+        },
+        "invalid-flsproject-settings":{
+          "type":"boolean",
+          "default":true
+        },
+        "legacy-multival":{
+          "type":"boolean",
+          "default":false
+        },
+        "legacy-multival-case":{
+          "type":"boolean",
+          "default":false
+        },
+        "match-should-case":{
+          "type":"boolean",
+          "default":true
+        },
+        "nested-associative-operator":{
+          "type":"boolean",
+          "default":true
+        },
+        "no-decreasing-comparison":{
+          "type":"boolean",
+          "default":false
+        },
+        "not-enough-arguments":{
+          "type":"boolean",
+          "default":false
+        },
+        "op-with-no-arguments":{
+          "type":"boolean",
+          "default":true
+        },
+        "operator-values":{
+          "type":"boolean",
+          "default":true
+        },
+        "redundant-do":{
+          "type":"boolean",
+          "default":true
+        },
+        "too-many-arguments":{
+          "type":"boolean",
+          "default":true
+        },
+        "unknown-module-field":{
+          "type":"boolean",
+          "default":true
+        },
+        "unnecessary-method":{
+          "type":"boolean",
+          "default":true
+        },
+        "unnecessary-tset":{
+          "type":"boolean",
+          "default":true
+        },
+        "unnecessary-unary":{
+          "type":"boolean",
+          "default":true
+        },
+        "unused-definition":{
+          "type":"boolean",
+          "default":true
+        },
+        "var-never-set":{
+          "type":"boolean",
+          "default":true
+        },
+        "zero-indexed":{
+          "type":"boolean",
+          "default":false
+        }
+      },
+      "additionalProperties":{
+        "type":"boolean"
+      }
+    },
+    "lua-version":{
+      "type":"string",
+      "description":"Lua version to target.",
+      "enum":["intersection","lua5.1","lua5.2","lua5.3","lua5.4","lua5.5","lua51","lua52","lua53","lua54","lua55","union"],
+      "default":"lua54"
+    },
+    "macro-path":{
+      "type":"string",
+      "description":"Semicolon-separated search path for Fennel macro modules.",
+      "default":"./?.fnlm;./?/init.fnlm;./?.fnl;./?/init-macros.fnl;./?/init.fnl;src/?.fnlm;src/?/init.fnlm;src/?.fnl;src/?/init-macros.fnl;src/?/init.fnl"
+    },
+    "plugins":{
+      "type":"array",
+      "description":"Paths to Fennel plugin files that add custom lints.",
+      "items":{
+        "type":"string"
+      },
+      "default":[]
+    },
+    "search-step-limit":{
+      "type":"number",
+      "description":"Maximum number of analyzer steps for one search; -1 disables the limit.",
+      "default":1000
+    }
+  }
+}

@@ -128,7 +128,7 @@ Run fennel-ls, the Fennel language server and linter.
   --server         : Start the language server (stdio mode only)
                      optional, this is the default with no arguments
 
-  --config PATH    : Read configuration from alternate file
+  --config PATH    : Read JSON configuration from alternate file
   --help           : Display this text
   --version        : Show version")
 

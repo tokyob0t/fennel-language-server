@@ -16,11 +16,15 @@ to server.configuration. Every other use case should be read-only."
 (local lint (require :fennel-ls.lint))
 (local message (require :fennel-ls.message))
 (local {: view &as fennel} (require :fennel))
+(local json (require :dkjson))
 (local {: path->uri : uri->path} (require :fennel-ls.uri))
+
+(local config-file-name ".flsproject.json")
+(local legacy-config-file-names [".flsproject.fnl" "flsproject.fnl"])
 
 (local option-mt {})
 (fn option [default-value ?validate]
-  "A flsproject.fnl configuration option. The user can provide any value that matches the type of default-value"
+  "A .flsproject.json configuration option. The user can provide any value that matches the type of default-value"
   (setmetatable {: default-value :validate ?validate} option-mt))
 
 ;; this default configuration gets merged with the user-provided ones
@@ -50,6 +54,14 @@ to server.configuration. Every other use case should be read-only."
       ?root (.. ?root "." extra)
       extra))
 
+(fn extend-path-vector [?path key]
+  (let [path (or ?path [])
+        result []]
+    (each [_ part (ipairs path)]
+      (table.insert result part))
+    (table.insert result key)
+    result))
+
 (fn copy [t] (collect [k v (pairs t)] k v))
 
 (fn select-keys [t ...]
@@ -72,26 +84,38 @@ to server.configuration. Every other use case should be read-only."
     g))
 
 (fn load-plugins [?plugins]
-  (when ?plugins
+  (when (and (= :table (type ?plugins))
+             (not= ?plugins json.null))
     (each [_ plugin-path (ipairs ?plugins)]
-      (let [plugin (fennel.dofile plugin-path {:env (safe-env)})]
-        (each [name l (pairs (or plugin.lints []))]
-          (lint.add-lint name l))))
-    ;; potential lints may have changed; recalculate which are allowed
-    (set default-configuration.lints
-         (collect [_ lint (ipairs lint.list)]
-           lint.name (option (not lint.disabled))))))
+      (when (= :string (type plugin-path))
+        (let [plugin (fennel.dofile plugin-path {:env (safe-env)})]
+          (each [name l (pairs (or plugin.lints []))]
+            (lint.add-lint name l))))))
+  ;; potential lints may have changed; recalculate which are allowed
+  (set default-configuration.lints
+       (collect [_ lint (ipairs lint.list)]
+         lint.name (option (not lint.disabled)))))
 
-(fn apply-default-configuration [default ?flsproject ?parent ?name invalid]
-  (if (= (getmetatable default) option-mt)
+(fn apply-default-configuration [default ?flsproject ?parent ?name invalid ?path]
+  (if (= ?flsproject json.null)
+      (do
+        (invalid (.. (or ?name config-file-name) " cannot be null")
+                 ?flsproject ?parent ?path)
+        (if (= (getmetatable default) option-mt)
+            default.default-value
+            (= :table (type default))
+            (apply-default-configuration default nil ?parent ?name invalid ?path)
+            (error (.. "This is a bug with fennel-ls: default-configuration has a key that isn't a table or option: " ?name))))
+      (= (getmetatable default) option-mt)
       (let [setting (case-try ?flsproject
                       nil (?. ?parent :all)
                       nil default.default-value)]
         (if (not= (type setting) (type default.default-value))
-            (do (invalid (.. (or ?name "flsproject.fnl") " must be a " (type default.default-value)) ?flsproject ?parent)
+            (do (invalid (.. (or ?name config-file-name) " must be a " (type default.default-value))
+                         ?flsproject ?parent ?path)
                 default.default-value)
             default.validate
-            (case-try (default.validate setting #(invalid $ ?flsproject ?parent))
+            (case-try (default.validate setting #(invalid $ ?flsproject ?parent ?path))
                       nil default.default-value)
             setting))
       (= :table (type default))
@@ -101,25 +125,178 @@ to server.configuration. Every other use case should be read-only."
           (when (= (type ?flsproject) :table)
             (each [k (pairs ?flsproject)]
               (when (not (. default k))
-                (invalid (.. "didn't expect " (or (extend-path ?name k) "flsproject.fnl") "\n"
+                (invalid (.. "didn't expect " (or (extend-path ?name k) config-file-name) "\n"
                              "valid keys: " (view (doto (icollect [k (pairs default)] k)
                                                         table.sort)))
                          (. ?flsproject k)
-                         ?flsproject))))
+                         ?flsproject
+                         (extend-path-vector ?path k)))))
           (collect [k (pairs default)]
               k (apply-default-configuration
                   (. default k)
                   (?. ?flsproject k)
                   ?flsproject
                   (extend-path ?name k)
-                  invalid)))
-        _ (do (invalid (.. "expected " (or ?name "flsproject.fnl") " to be a table") ?flsproject ?parent)
-              (apply-default-configuration default nil ?parent ?name invalid)))
+                  invalid
+                  (extend-path-vector ?path k))))
+        _ (do (invalid (.. "expected " (or ?name config-file-name) " to be a table")
+                       ?flsproject ?parent ?path)
+              (apply-default-configuration default nil ?parent ?name invalid ?path)))
       (error (.. "This is a bug with fennel-ls: default-configuration has a key that isn't a table or option: " ?name))))
 
 (λ make-configuration [?flsproject invalid]
   (load-plugins (?. ?flsproject :plugins))
-  (apply-default-configuration default-configuration ?flsproject nil nil invalid))
+  (apply-default-configuration default-configuration ?flsproject nil nil invalid []))
+
+(fn skip-whitespace [text pos]
+  (or (text:find "[^%s]" pos) (+ (length text) 1)))
+
+(fn scan-string-end [text pos]
+  (var i (+ pos 1))
+  (var found nil)
+  (while (and (<= i (length text)) (not found))
+    (let [ch (text:sub i i)]
+      (if (= ch "\\")
+          (set i (+ i 2))
+          (= ch "\"")
+          (set found (+ i 1))
+          (set i (+ i 1)))))
+  (or found (error "unterminated JSON string")))
+
+(fn scan-token-end [text pos]
+  (or (text:find "[%s,}%]]" pos) (+ (length text) 1)))
+
+(var scan-value nil)
+
+(fn scan-object [text pos]
+  (var i (skip-whitespace text (+ pos 1)))
+  (local children {})
+  (if (= (text:sub i i) "}")
+      (let [endpos (+ i 1)]
+        (values {:value-start pos :value-end endpos :children children} endpos))
+      (do
+        (var finished false)
+        (var endpos nil)
+        (while (not finished)
+          (let [kstart i
+                kend (scan-string-end text i)
+                key (json.decode (text:sub kstart (- kend 1)) 1)]
+            (set i (skip-whitespace text kend))
+            (set i (skip-whitespace text (+ i 1)))
+            (let [(span next-pos) (scan-value text i)]
+              (set span.key-start kstart)
+              (set span.key-end kend)
+              (tset children key span)
+              (set i (skip-whitespace text next-pos))
+              (let [ch (text:sub i i)]
+                (if (= ch ",")
+                    (set i (skip-whitespace text (+ i 1)))
+                    (= ch "}")
+                    (do
+                      (set endpos (+ i 1))
+                      (set finished true))
+                    (error "invalid JSON object"))))))
+        (values {:value-start pos :value-end endpos :children children} endpos))))
+
+(fn scan-array [text pos]
+  (var i (skip-whitespace text (+ pos 1)))
+  (local items [])
+  (if (= (text:sub i i) "]")
+      (let [endpos (+ i 1)]
+        (values {:value-start pos :value-end endpos :items items} endpos))
+      (do
+        (var finished false)
+        (var endpos nil)
+        (while (not finished)
+          (let [(span next-pos) (scan-value text i)]
+            (table.insert items span)
+            (set i (skip-whitespace text next-pos))
+            (let [ch (text:sub i i)]
+              (if (= ch ",")
+                  (set i (skip-whitespace text (+ i 1)))
+                  (= ch "]")
+                  (do
+                    (set endpos (+ i 1))
+                    (set finished true))
+                  (error "invalid JSON array")))))
+        (values {:value-start pos :value-end endpos :items items} endpos))))
+
+(set scan-value
+     (fn [text pos]
+       (let [i (skip-whitespace text pos)
+             ch (text:sub i i)]
+         (if (= ch "{")
+             (scan-object text i)
+             (= ch "[")
+             (scan-array text i)
+             (= ch "\"")
+             (let [endpos (scan-string-end text i)]
+               (values {:value-start i :value-end endpos} endpos))
+             (let [endpos (scan-token-end text i)]
+               (values {:value-start i :value-end endpos} endpos))))))
+
+(fn json-source-spans [text]
+  (let [(ok result) (pcall scan-value text 1)]
+    (when ok result)))
+
+(fn find-span [root path]
+  (accumulate [span root _ key (ipairs (or path []))]
+    (when span
+      (. (or (. span :children) {}) key))))
+
+(fn locate-errors [text errors]
+  (let [root (json-source-spans text)
+        text-end (+ (length text) 1)]
+    (each [_ err (ipairs errors)]
+      (if err.byte
+          (let [start (math.min (or err.byte 1) text-end)]
+            (set err.bytestart start)
+            (set err.byteend (math.min (+ start 1) text-end)))
+          (let [span (find-span root err.path)
+                start (math.min (or (?. span :value-start)
+                                    (?. span :key-start)
+                                    1)
+                                text-end)
+                finish (or (?. span :value-end)
+                           (?. span :key-end)
+                           text-end)
+                finish (math.max start (math.min finish text-end))]
+            (set err.bytestart start)
+            (set err.byteend finish))))
+    errors))
+
+(fn decode-config [text]
+  (let [(value pos err) (json.decode text 1 json.null)]
+    (if err
+        (values nil [{:message (.. config-file-name ": " err)
+                      :byte pos}])
+        (let [pos (or pos 1)
+              tail (text:sub pos)
+              nonspace (tail:find "%S")]
+          (if nonspace
+              (values nil [{:message (.. config-file-name ": unexpected trailing content after JSON value")
+                            :byte (+ pos (- nonspace 1))}])
+              (if (or (= value json.null)
+                      (not= :table (type value))
+                      (not= :object (?. (getmetatable value) :__jsontype)))
+                  (values nil [{:message (.. config-file-name " must contain a JSON object")
+                                :byte 1}])
+                  (do
+                    (set value.$schema nil)
+                    (values value []))))))))
+
+(fn validate-config-text [text]
+  (let [(parsed parse-errors) (decode-config text)
+        errors (or parse-errors [])
+        configuration
+        (make-configuration parsed
+          (fn [msg _value _parent ?path]
+            (table.insert errors {:message msg :path (or ?path [])})))]
+    {:configuration configuration
+     :errors (locate-errors text errors)}))
+
+(λ validate-file [_server file]
+  (validate-config-text file.text))
 
 (λ choose-position-encoding [init-params]
   "fennel-ls natively uses utf-8, so the goal is to choose positionEncoding=\"utf-8\".
@@ -137,8 +314,6 @@ However, when not an option, fennel-ls will fall back to positionEncoding=\"utf-
       :utf-8
       :utf-16)))
 
-(local config-file-names [".flsproject.fnl" "flsproject.fnl"])
-
 (fn candidate-path [server name]
   (-?> server.root-uri
        uri->path
@@ -153,33 +328,59 @@ However, when not an option, fennel-ls will fall back to positionEncoding=\"utf-
           (file:close)
           true))))
 
+(fn find-existing-config [server names]
+  (accumulate [found nil _ name (ipairs names) &until found]
+    (let [uri (candidate-path server name)]
+      (when (and uri (file-exists? server uri))
+        uri))))
+
 (fn flsproject-path [server]
-  "The explicit --config path, or the first project config file that exists.
-   `.flsproject.fnl` is preferred over the legacy `flsproject.fnl`."
+  "The explicit --config path, or the root .flsproject.json when it exists."
   (if server.config-path
       (candidate-path server server.config-path)
-      (accumulate [found nil _ name (ipairs config-file-names) &until found]
-        (let [uri (candidate-path server name)]
-          (when (and uri (file-exists? server uri))
-            uri)))))
+      (find-existing-config server [config-file-name])))
+
+(fn config-file? [uri]
+  (utils.endswith uri config-file-name))
+
+(fn legacy-config-path [server]
+  (find-existing-config server legacy-config-file-names))
+
+(fn queue-warning [server text]
+  (table.insert server.queue (message.show-message text :WARN)))
+
+(fn warn-legacy-config [server]
+  (when (and (not server.legacy-config-warned?)
+             (not (flsproject-path server)))
+    (case (legacy-config-path server)
+      legacy-uri
+      (do
+        (set server.legacy-config-warned? true)
+        (queue-warning server
+          (.. "fennel-ls no longer reads " (uri->path legacy-uri)
+              "; migrate it to " config-file-name))))))
 
 (λ reload [server ?config]
   ;; clear out macros from fennel
   (each [k (pairs fennel.macro-loaded)] (tset fennel.macro-loaded k nil))
   (docs.set-workspace! server)
-  (set server.configuration
-       (make-configuration
-        (or ?config
+  (let [validation
+        (if ?config
+            (let [errors []
+                  configuration
+                  (make-configuration ?config
+                    (fn [msg _value _parent ?path]
+                      (table.insert errors {:message msg :path (or ?path [])})))]
+              {:configuration configuration :errors errors})
             (case-try (flsproject-path server)
               path (files.read-file server path)
-              {: text : uri} (case [(pcall (fennel.parser text uri))]
-                               [true _ result] result)
-              (catch _ nil)))
-      ;; according to the spec it is valid to send showMessage during initialization
-      ;; but eglot will only flash the message briefly before replacing it with
-      ;; another message, and probably other clients will do similarly. so queue
-      ;; up the warnings to send *after* the initialization is complete. cheesy, eh?
-      #(table.insert server.queue (message.show-message $1 :WARN))))
+              {: text} (validate-config-text text)
+              (catch _ {:configuration (make-configuration nil #(queue-warning server $))
+                        :errors []})))]
+    (each [_ err (ipairs validation.errors)]
+      (queue-warning server err.message))
+    (set server.configuration validation.configuration)
+    (warn-legacy-config server))
   (docs.reload server)
   (index.invalidate! server)
   (set server.module-list nil)
@@ -195,6 +396,7 @@ However, when not an option, fennel-ls will fall back to positionEncoding=\"utf-
   (set server.root-uri params.rootUri)
   (set server.client-capabilities params.capabilities)
   (set server.next-request-id 1)
+  (set server.legacy-config-warned? nil)
   (index.initialize server)
   (set server.position-encoding (choose-position-encoding params))
   (set server.client-capable-of-good-completions?
@@ -212,4 +414,9 @@ However, when not an option, fennel-ls will fall back to positionEncoding=\"utf-
 {: initialize
  : reload
  : make-configuration
- : flsproject-path}
+ : flsproject-path
+ : config-file-name
+ : config-file?
+ : validate-file
+ : validate-config-text
+ : default-configuration}
