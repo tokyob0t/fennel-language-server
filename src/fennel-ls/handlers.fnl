@@ -78,7 +78,8 @@ Every time the client sends a message, it gets handled by a function in the corr
                               :workspaceDiagnostics true}
          :workspaceSymbolProvider {:workDoneProgress false}
          :workspace {:fileOperations {:didRename {:filters [{:pattern {:glob "**/*.fnl"}}
-                                                           {:pattern {:glob "**/*.fnlm"}}]}}}}]
+                                                           {:pattern {:glob "**/*.fnlm"}}
+                                                           {:pattern {:glob "**/.flsproject.json"}}]}}}}]
          ;; :workspace {:workspaceFolders nil
          ;;             :fileOperations {:didCreate nil
          ;;                              :willCreate nil
@@ -373,9 +374,9 @@ Every time the client sends a message, it gets handled by a function in the corr
   (index.invalidate-uri! server uri)
   (let [file (files.get-by-uri server uri)]
     (when (or (and file (macro-imports.macro-file? file))
-              (utils.endswith uri "flsproject.fnl"))
+              (config.config-file? uri))
       (macro-imports.invalidate! server)))
-  (when (utils.endswith uri "flsproject.fnl")
+  (when (config.config-file? uri)
     (config.reload server))
   ;; TODO recompute for files when macro is changed
   (each [k (pairs fennel.macro-loaded)] (tset fennel.macro-loaded k nil)))
@@ -404,8 +405,7 @@ Every time the client sends a message, it gets handled by a function in the corr
              :registerOptions
              {:watchers [{:globPattern "**/*.fnl"}
                          {:globPattern "**/*.fnlm"}
-                         {:globPattern "**/.flsproject.fnl"}
-                         {:globPattern "**/flsproject.fnl"}
+                         {:globPattern "**/.flsproject.json"}
                          {:globPattern "**/.fennel-ls/docsets/**"}]}}]})))))
 
 (λ notifications.workspace/didChangeWatchedFiles [server _send {:changes changes}]
@@ -414,7 +414,7 @@ Every time the client sends a message, it gets handled by a function in the corr
     (index.invalidate-uri! server uri)
     (when (not (?. server.files uri :open?))
       (files.flush-uri server uri))
-    (when (or (utils.endswith uri "flsproject.fnl")
+    (when (or (config.config-file? uri)
               (string.find uri ".fennel-ls/docsets/" 1 true))
       (set config-changed? true)))
   (when config-changed?
@@ -426,8 +426,8 @@ Every time the client sends a message, it gets handled by a function in the corr
     (files.flush-uri server newUri)
     (index.invalidate-uri! server oldUri)
     (index.invalidate-uri! server newUri)
-    (when (or (utils.endswith oldUri "flsproject.fnl")
-              (utils.endswith newUri "flsproject.fnl"))
+    (when (or (config.config-file? oldUri)
+              (config.config-file? newUri))
       (config.reload server)))
   (set server.modules nil)
   (set server.macro-modules nil)

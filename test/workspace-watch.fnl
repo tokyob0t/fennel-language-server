@@ -24,7 +24,7 @@
     (let [patterns (watcher-patterns message)]
       (faith.is (has-pattern? patterns "**/*.fnl") (view patterns))
       (faith.is (has-pattern? patterns "**/*.fnlm") (view patterns))
-      (faith.is (has-pattern? patterns "**/.flsproject.fnl") (view patterns))))
+      (faith.is (has-pattern? patterns "**/.flsproject.json") (view patterns))))
   nil)
 
 (fn test-no-registration-without-capability []

@@ -5,6 +5,7 @@ EXE=fennel-ls
 
 SRC:=$(shell find src -name "*.fnl" ! -path "*/generated/*")
 TOOLS:=$(shell find tools -name "*.fnl")
+SCHEMA=docs/flsproject.schema.json
 
 DESTDIR ?=
 PREFIX ?= /usr/local
@@ -24,9 +25,9 @@ else
 endif
 
 .PHONY: all clean test repl install docs docs-love2d ci selflint \
-	deps count testall check-deps check-docs check-lint-docs release-artifacts
+	deps count testall check-deps check-docs check-lint-docs check-schema release-artifacts
 
-all: $(EXE) docs/lints.md
+all: $(EXE) docs/lints.md $(SCHEMA)
 
 $(EXE): $(SRC)
 	echo "#!/usr/bin/env $(LUA)" > $@
@@ -59,6 +60,14 @@ src/fennel-ls/docs/generated/compiler-env.fnl: $(TOOLS)
 
 docs/lints.md: src/fennel-ls/lint.fnl
 	$(FENNEL) $(FENNELFLAGS) tools/extract-lint-docs.fnl > $@
+
+$(SCHEMA): src/fennel-ls/config.fnl src/fennel-ls/lint.fnl src/fennel-ls/docs.fnl $(TOOLS)
+	$(FENNEL) $(FENNELFLAGS) tools/generate-config-schema.fnl > $@
+
+check-schema:
+	mkdir -p build/
+	$(FENNEL) $(FENNELFLAGS) tools/generate-config-schema.fnl > build/flsproject.schema.json
+	diff $(SCHEMA) build/flsproject.schema.json
 
 docs-love2d:
 	@echo "This has moved to a separate source. Please see the wiki:"
@@ -130,7 +139,7 @@ release-artifacts: $(EXE)
 release:
 	$(FENNEL) $(FENNELFLAGS) tools/release.fnl
 
-ci: testall selflint check-lint-docs
+ci: testall selflint check-lint-docs check-schema
 
 clean:
 	rm -fr $(EXE) old-deps old-fennel old-docs build/

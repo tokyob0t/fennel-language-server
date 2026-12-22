@@ -41,8 +41,12 @@
     (expect diagnostics file-contents expected)))
 
 (macro check-form [lints form expected ?unexpected]
-  `(check {:main.fnl ,(view form) :flsproject.fnl ,(view {: lints})}
-          ,expected ,?unexpected))
+  (let [entries []]
+    (each [k v (pairs lints)]
+      (table.insert entries (.. "\"" (tostring k) "\": " (tostring v))))
+    `(check {:main.fnl ,(view form)
+             :.flsproject.json ,(.. "{\"lints\": {" (table.concat entries ",") "}}")}
+            ,expected ,?unexpected)))
 
 (fn assert-ok [file-contents]
   (let [{: uri : client} (create-client file-contents)
@@ -50,7 +54,11 @@
     (faith.= nil (next diagnostics) (view diagnostics))))
 
 (macro assert-ok-form [lints form]
-  `(assert-ok {:main.fnl ,(view form) :flsproject.fnl ,(view {: lints})}))
+  (let [entries []]
+    (each [k v (pairs lints)]
+      (table.insert entries (.. "\"" (tostring k) "\": " (tostring v))))
+    `(assert-ok {:main.fnl ,(view form)
+                 :.flsproject.json ,(.. "{\"lints\": {" (table.concat entries ",") "}}")})))
 
 (fn test-unused []
   (check "(local x 10)"
@@ -359,7 +367,7 @@ module.field)"}
   (assert-ok "(let [x 5] (<= 1 x 4))")
   (assert-ok "(let [x 5] (> 4 x 1))")
   (assert-ok "(let [x 5] (>= 4 x 1))")
-  (let [add-opts #{:main.fnl $ :flsproject.fnl "{:lints {:no-decreasing-comparison true}}"}]
+  (let [add-opts #{:main.fnl $ :.flsproject.json "{\"lints\": {\"no-decreasing-comparison\": true}}"}]
     (assert-ok (add-opts "(let [x 5] (< 1 x 4))"))
     (assert-ok (add-opts "(let [x 5] (<= 1 x 4))"))
     (check (add-opts "(let [x 5] (> 4 x 1))")
@@ -376,7 +384,7 @@ module.field)"}
 
 (fn test-arg-count []
   ;; methods
-  (let [add-opts #{:main.fnl $ :flsproject.fnl "{:lints {:not-enough-arguments true}}"}]
+  (let [add-opts #{:main.fnl $ :.flsproject.json "{\"lints\": {\"not-enough-arguments\": true}}"}]
     (check     (add-opts "(fn foo [a b c ?d ?e] (print a b c ?d ?e))\n(foo 1 2)")
                [{:code :not-enough-arguments
                  :message "foo expects at least 3 argument(s); found 2"}])
@@ -452,9 +460,8 @@ module.field)"}
   nil)
 
 (fn test-zero-indexed []
-  (let [add-opts #{:main.fnl $ :flsproject.fnl "{:lints {:zero-indexed true}}"}]
-    (check (add-opts "(local x {})
-                      (. x 0)")
+  (let [add-opts #{:main.fnl $ :.flsproject.json "{\"lints\": {\"zero-indexed\": true}}"}]
+    (check (add-opts "(local x {})\n                      (. x 0)")
            [{:code "zero-indexed"
              :message "indexing a table with 0; did you forget that Lua is 1-indexed?"}])
     (check (add-opts "(. math 0)")

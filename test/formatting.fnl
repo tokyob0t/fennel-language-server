@@ -52,9 +52,9 @@
 
 (fn test-capability []
   (let [command (make-command "cat")
-        config (.. "{:fnlfmt true :fnlfmt-command \"" command "\"}")
+        config (.. "{\"fnlfmt\": true, \"fnlfmt-command\": \"" command "\"}")
         {: initialize-response} (create-client {:main.fnl "(local x 1)"
-                                                :flsproject.fnl config})
+                                                :.flsproject.json config})
         capabilities (. initialize-response 1 :result :capabilities)]
     (faith.is capabilities.documentFormattingProvider))
   (let [{: initialize-response} (create-client {:main.fnl "(local x 1)"})

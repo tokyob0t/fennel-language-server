@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/tokyob0t/fennel-language-server/main/docs/flsproject.schema.json",
+  "fennel-path": "./?.fnl;./?/init.fnl;src/?.fnl;src/?/init.fnl",
+  "macro-path": "./?.fnlm;./?/init.fnlm;./?.fnl;./?/init-macros.fnl;./?/init.fnl;src/?.fnlm;src/?/init.fnlm;src/?.fnl;src/?/init-macros.fnl;src/?/init.fnl",
+  "lua-version": "lua5.4",
+  "libraries": {
+    "love2d": true
+  },
+  "plugins": [],
+  "extra-globals": "",
+  "fnlfmt": false,
+  "fnlfmt-command": "fnlfmt",
+  "auto-import": true,
+  "compiler-instruction-limit": -1,
+  "search-step-limit": 1000,
+  "lints": {
+    "unused-definition": true,
+    "no-decreasing-comparison": false
+  }
+}

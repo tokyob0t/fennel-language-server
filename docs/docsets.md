@@ -20,10 +20,10 @@ file for your library and place it in `~/.local/share/fennel-ls/docsets/`.
 > wiki](https://dev.fennel-lang.org/wiki/LanguageServer).
 
 Next, you have to tell fennel-ls to load this library by adding it to the
-`.flsproject.fnl` (or `flsproject.fnl`) file at the root of your project.
+`.flsproject.json` file at the root of your project.
 
-```fnl
-{:libraries {:library-name true}}
+```json
+{"libraries": {"library-name": true}}
 ```
 
 The library name you specify here must match the name of the docset file you
@@ -43,16 +43,16 @@ my-project/
 │   └── docsets/
 │       ├── nvim.fnl
 │       └── tic80.lua
-└── .flsproject.fnl
+└── .flsproject.json
 ```
 
 Every `.lua` or `.fnl` file in `<project>/.fennel-ls/docsets/` is **enabled
 automatically**; the file's base name is the library name, so `nvim.fnl`
-provides the `nvim` library without a `:libraries` entry.
+provides the `nvim` library without a `"libraries"` entry.
 
 - Workspace docsets take precedence over global docsets with the same name.
 - `.lua` wins over `.fnl` when both exist for the same library.
-- Set `{:libraries {:nvim false}}` to opt out of an auto-discovered docset.
+- Set `{"libraries": {"nvim": false}}` to opt out of an auto-discovered docset.
 - Restart the LSP client after adding or changing a docset.
 
 The files are plain Fennel or Lua tables, so a `.fnl` docset does not need to be

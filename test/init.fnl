@@ -42,4 +42,5 @@
        :test.rename
        :test.misc
        :test.cli
+       :test.config-schema
        :test.meta]))

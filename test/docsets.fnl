@@ -13,7 +13,7 @@
     (each [name contents (pairs docset-files)]
       (write-file! (.. dir "/.fennel-ls/docsets/" name) contents))
     (when ?flsproject
-      (write-file! (.. dir "/.flsproject.fnl") ?flsproject))
+      (write-file! (.. dir "/.flsproject.json") ?flsproject))
     dir))
 
 (fn initialize [dir]
@@ -49,7 +49,7 @@
   ;; test/data has a global `external` docset; the workspace one must win
   (let [dir (make-workspace
               {"external.fnl" "{:translate {:binding \"translate\" :metadata {:fnl/docstring \"workspace version\"}}}"}
-              "{:libraries {:external true}}")
+              "{\"libraries\": {\"external\": true}}")
         server (initialize dir)
         binding (docs.get-global server nil :translate)]
     (faith.= "workspace version" (?. binding :metadata :fnl/docstring))
@@ -61,7 +61,7 @@
 (fn test-opt-out []
   (let [dir (make-workspace
               {"nvim.fnl" "{:vim {:binding \"vim\"}}"}
-              "{:libraries {:nvim false}}")
+              "{\"libraries\": {\"nvim\": false}}")
         server (initialize dir)]
     (faith.= nil (. server.docset-libraries :nvim))
     (faith.= nil (docs.get-global server nil :vim))
@@ -69,7 +69,7 @@
   nil)
 
 (fn test-missing-library-warns []
-  (let [dir (make-workspace {} "{:libraries {:nope true}}")
+  (let [dir (make-workspace {} "{\"libraries\": {\"nope\": true}}")
         server (initialize dir)
         [warning] server.queue]
     (faith.= "window/showMessage" warning.method)

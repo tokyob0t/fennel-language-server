@@ -904,30 +904,24 @@ Instead, use:
 
 (add-lint :invalid-flsproject-settings
   {:what-it-does
-   "Checks if the flsproject file's settings are valid."
+   "Checks if the `.flsproject.json` configuration file's settings are valid."
    :why-care?
-   "Invalid settings in the flsproject file won't configure fennel-ls."
+   "Invalid settings in `.flsproject.json` won't configure fennel-ls."
    :example
-   "```fnl
-    {:fennel-macro-path \"macros/?.mfnl\"}
+   "```json
+    {
+      \"fennel-macro-path\": \"macros/?.mfnl\"
+    }
     ```
     Instead, use:
-    ```fnl
-    {:macro-path \"macros/?.mfnl\"}
+    ```json
+    {
+      \"macro-path\": \"macros/?.mfnl\"
+    }
     ```"
    :since "0.2.2"
    :type :other
-   :impl (fn [server file emit-lint]
-           (let [config-module :fennel-ls.config
-                 config (require config-module)]
-             (when (and (= file.uri (config.flsproject-path server))
-                        (not (. file.diagnostics 1)))
-               ;; circular dependency! don't tell anyone ^_^
-               (config.make-configuration (. file.ast 1)
-                                          #(emit-lint {:range (or (message.ast->range server file $2)
-                                                                  (message.ast->range server file $3)
-                                                                  message.unknown-range)
-                                                       :message $}))))
+   :impl (fn [_server _file _ast]
            nil)})
 
 (add-lint :nested-associative-operator
@@ -1022,34 +1016,52 @@ Instead, use:
     (set diagnostic.ast nil))
   (setmetatable {:self diagnostic : fix} lint-mt))
 
+(fn json-config-diagnostics [server file]
+  (let [config (require :fennel-ls.config)
+        {: errors} (config.validate-file server file)
+        lint-info (accumulate [found nil _ lint (ipairs lints.other) &until found]
+                    (when (= lint.name "invalid-flsproject-settings") lint))
+        text-end (+ (length file.text) 1)]
+    (icollect [_ err (ipairs errors)]
+      (let [start (math.min (or err.bytestart 1) text-end)
+            finish (math.max start (math.min (or err.byteend start) text-end))]
+        (normalize
+          {:message err.message
+           :range {:start (utils.byte->position file.text start server.position-encoding)
+                   :end (utils.byte->position file.text finish server.position-encoding)}}
+          lint-info server file)))))
+
 (λ add-lint-diagnostics [server file]
   (when (not file.diagnostics)
-    (compiler.compile server file)
-    (set file.diagnostics file.compile-errors)
-    (var current-lint nil)
-    (fn run [lint-group ...]
-      (each [_ lint (ipairs lint-group)]
-        (when (. server.configuration.lints lint.name)
-          (set current-lint lint)
-          (case (lint.impl ...)
-            diagnostic
-            (table.insert file.diagnostics (normalize diagnostic lint server file))))))
-    (run lints.other server file
-         #(table.insert file.diagnostics (normalize $ current-lint server file)))
-    (each [symbol definition (pairs file.definitions)]
-      (when (. file.lexical symbol)
-        (run lints.definition server file symbol definition)))
-    (each [symbol (pairs file.references)]
-      (when (. file.lexical symbol)
-        (run lints.reference server file symbol)))
-    (each [[head &as ast] (pairs file.calls)]
-      (when (and (. file.lexical ast) (not= nil head))
-        (run (if (special? head) lints.special-call lints.function-call)
-            server file ast)))
-    (each [ast macroexpanded (pairs file.macro-calls)]
-      (when (. file.lexical ast)
-        (run lints.macro-call
-             server file ast macroexpanded)))))
+    (if (utils.endswith file.uri ".flsproject.json")
+        (set file.diagnostics (json-config-diagnostics server file))
+        (do
+          (compiler.compile server file)
+          (set file.diagnostics file.compile-errors)
+          (var current-lint nil)
+          (fn run [lint-group ...]
+            (each [_ lint (ipairs lint-group)]
+              (when (. server.configuration.lints lint.name)
+                (set current-lint lint)
+                (case (lint.impl ...)
+                  diagnostic
+                  (table.insert file.diagnostics (normalize diagnostic lint server file))))))
+          (run lints.other server file
+               #(table.insert file.diagnostics (normalize $ current-lint server file)))
+          (each [symbol definition (pairs file.definitions)]
+            (when (. file.lexical symbol)
+              (run lints.definition server file symbol definition)))
+          (each [symbol (pairs file.references)]
+            (when (. file.lexical symbol)
+              (run lints.reference server file symbol)))
+          (each [[head &as ast] (pairs file.calls)]
+            (when (and (. file.lexical ast) (not= nil head))
+              (run (if (special? head) lints.special-call lints.function-call)
+                   server file ast)))
+          (each [ast macroexpanded (pairs file.macro-calls)]
+            (when (. file.lexical ast)
+              (run lints.macro-call
+                   server file ast macroexpanded)))))))
 
 {: add-lint-diagnostics
  :list all-lints : add-lint}
