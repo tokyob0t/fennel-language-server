@@ -107,12 +107,10 @@
                   nil)
                 (each [yes7 {: yes8} (pairs _G)]
                   |"
-         [:yes1 :yes2 :yes3 :y.es4 :yes5 :yes6 :yes7 :yes8
-          :_G :debug :table :table.insert :io :getmetatable :_VERSION :ipairs :pairs :next {:label :setmetatable :kind kinds.Function}
-          :true :false :.nan :.inf :nil
-          {:label "coroutine.yield"
-               :documentation #(and $.value ($.value:find "```fnl\n(coroutine.yield ...)\n```" 1 true))}]
-         [:no1 :no2 :no3 :no4 :no5 :+
+         [:yes1 :yes2 :yes3 :y :yes5 :yes6 :yes7 :yes8
+          :_G :debug :table :io :getmetatable :_VERSION :ipairs :pairs :next {:label :setmetatable :kind kinds.Function}
+          :true :false :.nan :.inf :nil]
+         [:no1 :no2 :no3 :no4 :no5 :+ :y.es4 :table.insert :coroutine.yield
           :this-variable-does-not-exist
           :_G.coroutine.yield
           :_G._G.coroutine.yield
@@ -133,19 +131,19 @@
                           (+ number-of-foo 1)
                           number-of-foo))))
          [])
-  ;; completions of fields (nested)
+  ;; table fields are only offered on field access
   (check "(local x {:y {:z {:a {:b 1}}}}) ; deep tables
           (local m {}) ; split modules
           (fn m.function [])
           (fn m.method [self])
           (local m2 {:function m.function :method m.method})
           |"
-         [:x :x.y :x.y.z.a.b
+         [:x :m :m2]
+         [:x.y :x.y.z.a.b
           :m.function
           :m:method
           :m2.function
-          :m2:method]
-         [])
+          :m2:method])
 
   ;; regression test for not crashing
   (check "(local x {:field (fn [self])})\n(x::f" [:x:field] [])
@@ -220,6 +218,23 @@
     ["str.upper" "str" "type"])
   nil)
 
+(fn test-bare-symbol-completion []
+  ;; a plain identifier does not expand into its table fields
+  (check {:main.fnl "(local cli (require :cli))\n(cl|)"
+          :cli.fnl "(fn main [] 1)
+                    (fn handle-one-message [] 2)
+                    {: main : handle-one-message}"}
+    ["cli"]
+    ["cli.main" "cli.handle-one-message"])
+  ;; large tables stay quiet until a field is actually accessed
+  (let [fields (table.concat
+                 (fcollect [i 1 200] (.. ":field" i " " i))
+                 " ")]
+    (check (.. "(local big {" fields "})\n(big|)")
+      ["big"]
+      ["big.field1" "big.field200"]))
+  nil)
+
 (fn test-docs []
   ;; things that aren't present in lua5.4 but are in other versions, I guess??
   (local things-that-are-allowed-to-have-missing-docs
@@ -261,13 +276,6 @@
        {:label :_G
         :kind kinds.Variable
         :documentation true}
-       ;; method fields
-       {:label :str:gsub :kind kinds.Method :documentation true}
-       {:label :str:match :kind kinds.Method :documentation true}
-       {:label :str:match :kind kinds.Method :documentation true}
-       {:label :str:sub :kind kinds.Method :documentation true}
-       {:label :str:len :kind kinds.Method :documentation true}
-       {:label :str:find :kind kinds.Method :documentation true}
        ;; things in scope
        {:label :x :kind kinds.Function :documentation true}]
       [{:documentation #(= nil $) :label #(not (. things-that-are-allowed-to-have-missing-docs $))}
@@ -286,9 +294,16 @@
      :baar.fnl "(local M {:constant 10})
                 (fn M.my-export [x] (print x))
                 M"}
+    [:foo :bar]
     [:foo.my-export :foo.constant
-     :bar.my-export :bar.constant]
-    [])
+     :bar.my-export :bar.constant])
+  (check
+    {:main.fnl "(let [foo (require :fooo)]
+                  foo.|)"
+     :fooo.fnl "(fn my-export [x] (print x))
+                {: my-export :constant 10}"}
+    [:foo.my-export :foo.constant]
+    [:foo :bar :type])
   nil)
 
 (fn test-destructure []
@@ -398,11 +413,11 @@
     []
     nil
     (macro-config))
-  ;; the module binding itself is still offered
+  ;; the module binding itself is still offered, without its macro keys
   (check {:main.fnl "(import-macros m :macro-module)
                       (m|)"}
     [{:label "m" :kind kinds.Keyword}]
-    []
+    ["m.my-macro" "m.other-macro"]
     nil
     (macro-config))
   ;; destructured imports bind the macros directly, not the module
@@ -691,6 +706,7 @@
  : test-local-in-macro
  : test-field
  : test-field-access
+ : test-bare-symbol-completion
  : test-docs
  : test-module
  : test-destructure
