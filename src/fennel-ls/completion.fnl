@@ -153,6 +153,18 @@ we support completionItem/resolve."
               (set item.textEdit.newText snippet)))
           (table.insert results item))))
 
+    (fn method-field? [definition ?string-method]
+      (or (= :self (tostring (?. definition :metadata :fnl/arglist 1)))
+          ?string-method
+          (and (fennel.list? definition.definition)
+               (or (fennel.sym? (. definition.definition 1) "fn")
+                   (fennel.sym? (. definition.definition 1) "λ"))
+               (or (and (fennel.table? (. definition.definition 2))
+                        (fennel.sym? (. definition.definition 2 1) "self"))
+                   (and (fennel.sym? (. definition.definition 2))
+                        (fennel.table? (. definition.definition 3))
+                        (fennel.sym? (?. definition.definition 3 1) "self"))))))
+
     (fn add-completion-recursively! [name definition]
       "add the completion. also recursively adds the fields' completions"
       (when (not (. seen definition))
@@ -160,19 +172,78 @@ we support completionItem/resolve."
         (add-completion! name definition)
         (each [field def ?string-method (navigate.iter-fields server definition)]
           (when (utils.valid-sym-field? field)
-            (if (or (= :self (tostring (?. def :metadata :fnl/arglist 1)))
-                    ?string-method
-                    (and (fennel.list? def.definition)
-                         (or (fennel.sym? (. def.definition 1) "fn")
-                             (fennel.sym? (. def.definition 1) "λ"))
-                         (or (and (fennel.table? (. def.definition 2))
-                                  (fennel.sym? (. def.definition 2 1) "self"))
-                             (and (fennel.sym? (. def.definition 2))
-                                  (fennel.table? (. def.definition 3))
-                                  (fennel.sym? (?. def.definition 3 1) "self")))))
-                (add-completion-recursively! (.. name ":" field) def)
+            (if (method-field? def ?string-method)
+                (do
+                  (add-completion-recursively! (.. name ":" field) def)
+                  (add-completion-recursively! (.. name "." field) def))
                 (add-completion-recursively! (.. name "." field) def))))
         (set (. seen definition) false)))
+
+    (fn starts-with? [prefix str]
+      (or (= "" prefix)
+          (= prefix (str:sub 1 (length prefix)))))
+
+    (fn typed-prefix []
+      "Text of the symbol being edited before the cursor."
+      (when symbol
+        (case (utils.get-ast-info symbol :bytestart)
+          start (when (< start byte)
+                  (file.text:sub start (- byte 1))))))
+
+    (fn field-access []
+      "When the cursor is completing a multisym field, return its base,
+       separator, and the partially typed field name."
+      (case (typed-prefix)
+        raw (when (and (not= "" raw)
+                       (not (raw:match "^[.:]"))
+                       (not (raw:match "^%.%.%.?$")))
+              (var sep-index nil)
+              (for [i (length raw) 1 -1]
+                (when (and (not sep-index)
+                           (let [char (raw:sub i i)]
+                             (or (= "." char) (= ":" char))))
+                  (set sep-index i)))
+              (when (and sep-index (> sep-index 1))
+                (let [base (-> (raw:sub 1 (- sep-index 1))
+                               (: :gsub "[.:]+$" ""))
+                      separator (raw:sub sep-index sep-index)
+                      prefix (raw:sub (+ sep-index 1))]
+                  (when (and (not= "" base)
+                             (not (base:match "^%."))
+                             (not= "?" base))
+                    {: base : separator : prefix }))))))
+
+    (fn macro-field-module [base]
+      (var found nil)
+      (var current scope)
+      (while (and current (not found))
+        (case (. current.macros base)
+          macro-value (when (fennel.table? macro-value)
+                        (set found macro-value)))
+        (set current current.parent))
+      found)
+
+    (fn field-completions [{: base : separator : prefix}]
+      (let [macro-module (macro-field-module base)]
+        (if (and macro-module (= separator ".") in-call-position?)
+            (each [name macro-fn (pairs macro-module)]
+              (when (and (= :function (type macro-fn))
+                         (utils.valid-sym-field? (tostring name))
+                         (starts-with? prefix (tostring name)))
+                (add-completion! (.. base "." (tostring name))
+                                 {:binding name
+                                  :metadata (. METADATA macro-fn)}
+                                 :Keyword)))
+            (case (analyzer.search-name-and-scope server file base scope)
+              definition
+              (each [field def ?string-method (navigate.iter-fields server definition)]
+                (when (utils.valid-sym-field? field)
+                  (let [name (tostring field)]
+                    (when (starts-with? prefix name)
+                      (if (= ":" separator)
+                          (when (method-field? def ?string-method)
+                            (add-completion! (.. base ":" name) def))
+                          (add-completion! (.. base "." name) def))))))))))
 
     (fn declared-after-cursor? [definition]
       "A local that is declared later in the same scope is not visible yet."
@@ -533,16 +604,19 @@ we support completionItem/resolve."
               (set item.textEdit {:newText insert :range range})
               (table.insert results item))))))
 
-    (case (require-target)
-      target (module-completions target)
-      _ (case (string-field-target)
-          target (string-field-completions target)
-          _ (case (destructure-source)
-              source (destructure-key-completions source)
-              _ (when symbol
-                  (if (. file.definitions symbol)
-                      (binding-completions)
-                      (expression-completions))))))
+    (let [field (field-access)]
+      (case (require-target)
+        target (module-completions target)
+        _ (case (string-field-target)
+            target (string-field-completions target)
+            _ (case (destructure-source)
+                source (destructure-key-completions source)
+                _ (if (and field (not (. file.definitions symbol)))
+                      (field-completions field)
+                      (when symbol
+                        (if (. file.definitions symbol)
+                            (binding-completions)
+                            (expression-completions))))))))
 
     (if server.client-capable-of-good-completions?
       {:itemDefaults {:editRange (if server.client-capable-of-insert-replace-completions?

@@ -39,6 +39,8 @@
 * The server no longer crashes when a client replies to a request with
   `result: null`, rejects a request, or sends an unexpected message; malformed
   messages now get an `InvalidRequest` error response
+* Completing a field after `.` or `:` returns only the fields of the accessed
+  table, instead of unrelated globals, specials, and bindings
 
 ## 0.3.0 / 2026-12-10
 

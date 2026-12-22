@@ -188,6 +188,38 @@
     [])
   nil)
 
+(fn test-field-access []
+  ;; dot access returns only the fields of the accessed table
+  (check {:main.fnl "(local cli (require :cli))\n(cli.|)"
+          :cli.fnl "(fn main [] 1)
+                    (fn handle-one-message [] 2)
+                    {: main : handle-one-message}"}
+    ["cli.main" "cli.handle-one-message"]
+    ["type" "next" "load" "math" "cli" "string.format"])
+  ;; a partially typed field only offers matching fields
+  (check {:main.fnl "(local cli (require :cli))\n(cli.ma|)"
+          :cli.fnl "(fn main [] 1)
+                    (fn handle-one-message [] 2)
+                    {: main : handle-one-message}"}
+    ["cli.main"]
+    ["cli.handle-one-message" "type" "next"])
+  ;; nested field paths resolve the base table and only show immediate fields
+  (check "(local t {:inner {:a {:b 1}}})\n(t.inner.|)"
+    ["t.inner.a"]
+    ["t.inner.a.b" "t" "type" "next"])
+  ;; colon access lists methods only
+  (check "(local x {:field (fn [self]) :plain 1})\n(x:|)"
+    ["x:field"]
+    ["x.field" "x.plain" "type" "next"])
+  (check "(local x {:field (fn [self]) :plain 1})\n(x.|)"
+    ["x.field" "x.plain"]
+    ["x:field" "type" "next"])
+  ;; string methods are completed with a colon
+  (check "(let [str :hi]\n  (str:|)"
+    ["str:upper" "str:lower"]
+    ["str.upper" "str" "type"])
+  nil)
+
 (fn test-docs []
   ;; things that aren't present in lua5.4 but are in other versions, I guess??
   (local things-that-are-allowed-to-have-missing-docs
@@ -195,10 +227,10 @@
 
   (check "(let [x (fn x [a b c]
                     \"docstring\"
-                     nil)
+                    nil)
                 t {: x}]
             (t."
-    [:x]
+    [:t.x]
     [{:documentation #(= nil $)}
      {:kind #(= nil $)}
      {:label #(= nil $)}])
@@ -427,8 +459,8 @@
   (check "(local a {:b 1 :c 2})
           (local a. 3)
           (set a.|"
-    ["a." "a.b" "a.c"]
-    [])
+    ["a.b" "a.c"]
+    ["a."])
   nil)
 
 ;; ;; Future tests / features
@@ -658,6 +690,7 @@
  : test-builtin
  : test-local-in-macro
  : test-field
+ : test-field-access
  : test-docs
  : test-module
  : test-destructure
