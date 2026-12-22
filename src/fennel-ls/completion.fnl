@@ -138,8 +138,7 @@ we support completionItem/resolve."
         range (case (message.ast->range server file symbol)
                 r (do (set r.end.character (- r.end.character 1)) r)
                 _ {:start position :end position})
-        results []
-        seen {}]
+        results []]
 
     (fn add-completion! [name definition ?kind]
       (when (and symbol (not= name (tostring symbol)))
@@ -164,20 +163,6 @@ we support completionItem/resolve."
                    (and (fennel.sym? (. definition.definition 2))
                         (fennel.table? (. definition.definition 3))
                         (fennel.sym? (?. definition.definition 3 1) "self"))))))
-
-    (fn add-completion-recursively! [name definition]
-      "add the completion. also recursively adds the fields' completions"
-      (when (not (. seen definition))
-        (set (. seen definition) true)
-        (add-completion! name definition)
-        (each [field def ?string-method (navigate.iter-fields server definition)]
-          (when (utils.valid-sym-field? field)
-            (if (method-field? def ?string-method)
-                (do
-                  (add-completion-recursively! (.. name ":" field) def)
-                  (add-completion-recursively! (.. name "." field) def))
-                (add-completion-recursively! (.. name "." field) def))))
-        (set (. seen definition) false)))
 
     (fn starts-with? [prefix str]
       (or (= "" prefix)
@@ -396,10 +381,7 @@ we support completionItem/resolve."
         (when (not (. seen-manglings global*))
           (set (. seen-manglings global*) true)
           (case (analyzer.search-name-and-scope server file global* scope)
-            def (if (and (= :_G (tostring global*))
-                         (not (: (tostring symbol) :match "_G[:.]")))
-                  (add-completion! global* def)
-                  (add-completion-recursively! global* def))
+            def (add-completion! global* def)
             _ (do
                 (when (not file.macro-file?)
                   (io.stderr:write "BAD!!!! undocumented global: " (tostring global*) "\n"))
@@ -415,23 +397,15 @@ we support completionItem/resolve."
             (set (. seen-manglings mangling) true)
             (case (analyzer.search-name-and-scope server file mangling scope)
               def (when (not (declared-after-cursor? def))
-                    (add-completion-recursively! mangling def))
-              _ (add-completion-recursively! mangling {}))))
+                    (add-completion! mangling def))
+              _ (add-completion! mangling {}))))
 
         (when in-call-position?
           (each [macro* macro-value (pairs scope.macros)]
             (add-completion! macro*
                              {:binding macro*
                               :metadata (. METADATA macro-value)}
-                             :Keyword)
-            ;; (import-macros m :mod) binds the module itself: (m.my-macro)
-            (when (fennel.table? macro-value)
-              (each [name macro-fn (pairs macro-value)]
-                (when (= :function (type macro-fn))
-                  (add-completion! (.. (tostring macro*) "." (tostring name))
-                                   {:binding name
-                                    :metadata (. METADATA macro-fn)}
-                                   :Keyword)))))
+                             :Keyword))
 
           (each [special (pairs scope.specials)]
              (case (analyzer.search-name-and-scope server file special scope)

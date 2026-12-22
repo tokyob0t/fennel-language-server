@@ -170,6 +170,10 @@ to be macro files.
 | Rename          | [X]    | [ ]    | N/A             | [ ]          | N/A      | [ ]    | [ ]          |
 | Goto Reference  | [X]    | [ ]    | [ ]             | [ ]          | [ ]      | [ ]    | [ ]          |
 
+Table fields are completed only when accessing the table with `.` or `:`. A
+plain identifier completes visible bindings, globals, macros, and specials
+without expanding their nested fields.
+
 Fennel-ls can report all fennel compiler errors, plus a few custom lints.
 
 Unused locals will be flagged unless they begin or end with an underscore. If

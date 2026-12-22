@@ -41,6 +41,8 @@
   messages now get an `InvalidRequest` error response
 * Completing a field after `.` or `:` returns only the fields of the accessed
   table, instead of unrelated globals, specials, and bindings
+* Plain identifiers no longer suggest nested table field paths; fields are
+  completed only after `.` or `:`
 
 ## 0.3.0 / 2026-12-10
 
