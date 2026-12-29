@@ -616,8 +616,7 @@
                         (= 9 $.range.start.character)
                         (= 17 $.range.end.character))
         :documentation (module-docs? #(and (string.find $ "/nested/deep.fnl" 1 true)
-                                           (= nil (string.find $ "---" 1 true))
-                                           (string.find $ "\n\n```fennel\n(module-deep)\n" 1 true)))}]
+                                           (string.find $ "\n\n---\n\n```fennel\n(module-deep)\n" 1 true)))}]
       []
       nil
       config)
@@ -632,8 +631,7 @@
         :kind kinds.File
         :insertText ":lua-pkg.helper"
         :documentation (module-docs? #(and (string.find $ "/lua-pkg/helper.lua" 1 true)
-                                           (= nil (string.find $ "---" 1 true))
-                                           (string.find $ "\n\n```lua\nreturn {}\n" 1 true)))}]
+                                           (string.find $ "\n\n---\n\n```lua\nreturn {}\n" 1 true)))}]
       []
       nil
       config)

@@ -185,7 +185,7 @@ we support completionItem/resolve."
             block (.. "```" (if (= :lua language) "lua" "fennel") "\n"
                       (or (file-preview server uri) "")
                       "\n```")]
-        {:kind "markdown" :value (.. uri "\n\n" block)})))
+        {:kind "markdown" :value (.. uri "\n\n---\n\n" block)})))
 
 (fn module-parent [module-prefix]
   (var dot nil)
