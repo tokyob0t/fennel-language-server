@@ -23,9 +23,11 @@ from upstream. It provides intelligent editing features for Fennel files.
 - **Macro support** — hover documentation for imported macros before they
   expand, completion of macro modules and macro keys, and signature help for
   macro calls.
-- **Completion** — destructuring keys from the value being destructured,
-  including macro modules named by `import-macros`; `fn`/`λ` skeletons for
-  clients with snippet support; and auto-imports for modules and macros.
+- **Completion** — hierarchical `require` completions for Fennel modules and
+  Lua modules on a configurable `package-path`; destructuring keys from the
+  value being destructured, including macro modules named by `import-macros`;
+  `fn`/`λ` skeletons for clients with snippet support; and auto-imports for
+  modules and macros.
 - **Editor features** — `documentColor` and `colorPresentation` for
   `love.graphics.setColor` and `love.graphics.setBackgroundColor`, so colors
   can be edited in place; inlay hints name the arguments of a call from its

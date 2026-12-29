@@ -557,44 +557,102 @@
 (fn make-module-tree []
   (let [dir (os.tmpname)]
     (os.remove dir)
-    (os.execute (.. "mkdir -p \"" dir "/nested\" \"" dir "/pkg\" \"" dir "/mod\" \"" dir "/fnl\""))
+    (os.execute (.. "mkdir -p \"" dir "/nested\" \"" dir "/pkg/sub\" \"" dir "/mod\" \"" dir "/fnl\""
+                    " \"" dir "/lua-pkg\" \"" dir "/lua-tree\""))
     (write-file! (.. dir "/top.fnl") "{}")
-    (write-file! (.. dir "/nested/deep.fnl") "{}")
+    (write-file! (.. dir "/nested/deep.fnl") "(module-deep)\n")
     (write-file! (.. dir "/pkg/init.fnl") "{}")
+    (write-file! (.. dir "/pkg/helper.fnl") "{}")
+    (write-file! (.. dir "/pkg/sub/deep.fnl") "{}")
     (write-file! (.. dir "/json.fnl") "{}")
     (write-file! (.. dir "/mod/util.fnl") "{}")
+    (write-file! (.. dir "/mod/lua-util.lua") "return {}\n")
     ;; a nested duplicate: the canonical `json` must win over `fnl.json`
     (write-file! (.. dir "/fnl/json.fnl") "{}")
+    (write-file! (.. dir "/lua-mod.lua") "local answer = 42\nreturn { answer = answer }\n")
+    (write-file! (.. dir "/lua-pkg/init.lua") "return {}\n")
+    (write-file! (.. dir "/lua-pkg/helper.lua") "return {}\n")
+    (write-file! (.. dir "/lua-tree/child.lua") "return {}\n")
     dir))
+
+(fn module-docs? [check]
+  (fn [docs]
+    (and (= :markdown docs.kind) (check docs.value))))
+
+(fn docs-contains? [substring]
+  (fn [value]
+    (not= nil (string.find value substring 1 true))))
 
 (fn test-require []
   (let [dir (make-module-tree)
-        config {:fennel-path (.. dir "/?.fnl;" dir "/?/init.fnl")}]
+        config {:fennel-path (.. dir "/?.fnl;" dir "/?/init.fnl")
+                :package-path (.. dir "/?.lua;" dir "/?/init.lua")}]
     (check "(require :|)"
-      [{:label "top" :kind kinds.Module :insertText ":top"}
-       {:label "nested.deep" :kind kinds.Module :insertText ":nested.deep"}
-       {:label "pkg" :kind kinds.Module :insertText ":pkg"}]
-      []
+      [{:label "top" :kind kinds.File :insertText ":top"}
+       {:label "nested" :kind kinds.Folder :insertText ":nested"
+        :documentation (module-docs? (docs-contains? "/nested"))}
+       {:label "pkg" :kind kinds.File :insertText ":pkg"}
+       {:label "lua-mod" :kind kinds.File :insertText ":lua-mod"}
+       {:label "lua-pkg" :kind kinds.File :insertText ":lua-pkg"}
+       {:label "lua-tree" :kind kinds.Folder :insertText ":lua-tree"}]
+      ["nested.deep" "pkg.helper" "pkg.sub.deep" "lua-pkg.helper"]
       nil
       config)
     (check "(require :ne|)"
-      [{:label "nested.deep"
-        :insertText ":nested.deep"
-        :textEdit #(and (= ":nested.deep" $.newText)
+      [{:label "nested"
+        :kind kinds.Folder
+        :insertText ":nested"
+        :textEdit #(and (= ":nested" $.newText)
                         (= 9 $.range.start.character)
                         (= 12 $.range.end.character))}]
       []
       nil
       config)
+    (check "(require :nested.|)"
+      [{:label "nested.deep"
+        :kind kinds.File
+        :insertText ":nested.deep"
+        :textEdit #(and (= ":nested.deep" $.newText)
+                        (= 9 $.range.start.character)
+                        (= 17 $.range.end.character))
+        :documentation (module-docs? #(and (string.find $ "/nested/deep.fnl" 1 true)
+                                           (= nil (string.find $ "---" 1 true))
+                                           (string.find $ "\n\n```fennel\n(module-deep)\n" 1 true)))}]
+      []
+      nil
+      config)
+    (check "(require :pkg.|)"
+      [{:label "pkg.helper" :kind kinds.File :insertText ":pkg.helper"}
+       {:label "pkg.sub" :kind kinds.Folder :insertText ":pkg.sub"}]
+      ["pkg.sub.deep" "pkg"]
+      nil
+      config)
+    (check "(require :lua-pkg.|)"
+      [{:label "lua-pkg.helper"
+        :kind kinds.File
+        :insertText ":lua-pkg.helper"
+        :documentation (module-docs? #(and (string.find $ "/lua-pkg/helper.lua" 1 true)
+                                           (= nil (string.find $ "---" 1 true))
+                                           (string.find $ "\n\n```lua\nreturn {}\n" 1 true)))}]
+      []
+      nil
+      config)
+    (check "(require :nested.|)"
+      [{:label "nested.deep"
+        :kind kinds.File
+        :documentation (module-docs? (docs-contains? "```fennel\n(module-deep)"))}]
+      []
+      true
+      config)
     (check "(require \"|\")"
-      [{:label "top" :insertText "\"top"}]
+      [{:label "top" :kind kinds.File :insertText "\"top"}]
       []
       nil
       config)
     ;; strings outside require don't offer modules
     (check "(print :|)"
       []
-      ["top" "nested.deep" "pkg"]
+      ["top" "nested" "pkg" "nested.deep"]
       nil
       config)
     (os.execute (.. "rm -rf \"" dir "\"")))
@@ -614,9 +672,13 @@
 
 (fn test-auto-import []
   (let [dir (make-module-tree)
-        config {:fennel-path (.. dir "/?.fnl;" dir "/?/init.fnl")}
-        path-config (fn [extra] (doto (collect [k v (pairs extra)] k v)
-                                  (tset :fennel-path (. config :fennel-path))))]
+        config {:fennel-path (.. dir "/?.fnl;" dir "/?/init.fnl")
+                :package-path (.. dir "/?.lua;" dir "/?/init.lua")}
+        path-config (fn [extra]
+                      (let [result (collect [k v (pairs config)] k v)]
+                        (each [k v (pairs extra)]
+                          (tset result k v))
+                        result))]
     ;; a matching module name gets an import at the top of the file
     (check "(local x 1)\njs|"
       (fn [completions]
@@ -683,6 +745,14 @@
         (faith.= {:line 1 :character 0}
                  (. (auto-import-item completions "json")
                     :additionalTextEdits 1 :range :start)))
+      []
+      nil
+      config)
+    ;; lua modules are auto-imported, synthetic folders are not
+    (check "(local x 1)\nlua|"
+      (fn [completions]
+        (faith.is (auto-import-item completions "lua-mod"))
+        (faith.= nil (auto-import-item completions "lua-tree")))
       []
       nil
       config)

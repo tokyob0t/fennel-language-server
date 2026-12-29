@@ -26,6 +26,7 @@
    :lints "object"
    :lua-version "string"
    :macro-path "string"
+   :package-path "string"
    :plugins "array"
    :search-step-limit "number"})
 
@@ -40,6 +41,7 @@
    :lints "Lint settings. Keys are lint names; values enable or disable them."
    :lua-version "Lua version to target."
    :macro-path "Semicolon-separated search path for Fennel macro modules."
+   :package-path "Semicolon-separated search path for Lua modules. Defaults to Lua's package.path."
    :plugins "Paths to Fennel plugin files that add custom lints."
    :search-step-limit "Maximum number of analyzer steps for one search; -1 disables the limit."})
 
@@ -79,6 +81,10 @@
         (object ["type" "description" "additionalProperties" "default"] base))
       :lints
       (lints-schema)
+      :package-path
+      (object ["type" "description"]
+              {:type "string"
+               :description (. descriptions key)})
       :plugins
       (do
         (tset base :items {:type "string"})

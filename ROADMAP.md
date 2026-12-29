@@ -85,7 +85,8 @@ the per-OS matrix and native binaries are not done.
 
 Completed beyond the roadmap: the cross-file workspace index, dynamic file
 watcher registration, `workspace/didRenameFiles` invalidation, document links
-for `require` modules, macro hover, macro completions, macro signature help,
+for `require` modules, configurable `package-path` support for Lua modules,
+hierarchical module completions, macro hover, macro completions, macro signature help,
 destructuring key completions, project-local docset discovery, the committed
 lint reference, CI, branch protection, and the release pipeline. See
 `changelog.md` for details.

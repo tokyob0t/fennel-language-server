@@ -23,21 +23,28 @@ I suspect this file may be gone after a bit of refactoring."
       (case (io.open (uri->path uri))
         f (do (f:close) true))))
 
-(λ lookup [{:configuration {: fennel-path : macro-path} :root-uri ?root-uri &as server} mod macro?]
-  "Use the configured path to find a file on disk"
+(fn lookup-in-path [server root-path mod path]
+  (accumulate [uri nil
+               segment (: (or path "") :gmatch "[^;]+")
+               &until uri]
+    (let [segment (segment:gsub "%?" mod)
+          segment (if (absolute-path? segment)
+                    segment
+                    (path-join root-path segment))
+          segment (path->uri segment)]
+      (if (file-exists? server segment)
+        segment))))
+
+(λ lookup [{:configuration {: fennel-path : macro-path : package-path}
+            :root-uri ?root-uri
+            &as server} mod macro?]
+  "Use the configured paths to find a file on disk"
   (when ?root-uri
     (let [mod (mod:gsub "%." path-sep)
           root-path (uri->path ?root-uri)]
-      (accumulate [uri nil
-                   segment (: (if macro? macro-path fennel-path) :gmatch "[^;]+")
-                   &until uri]
-        (let [segment (segment:gsub "%?" mod)
-              segment (if (absolute-path? segment)
-                        segment
-                        (path-join root-path segment))
-              segment (path->uri segment)]
-          (if (file-exists? server segment)
-            segment))))))
+      (or (lookup-in-path server root-path mod (if macro? macro-path fennel-path))
+          (when (not macro?)
+            (lookup-in-path server root-path mod package-path))))))
 
 {: lookup
  : add-workspaces-to-path}
