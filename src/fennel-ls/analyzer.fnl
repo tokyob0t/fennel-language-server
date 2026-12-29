@@ -217,18 +217,33 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
     (set merged.fields fields)
     merged))
 
+(fn search-returns [server document stack multival opts]
+  "Search a return-value document declared by docset metadata. A single
+   document describes the first return value; a sequence describes multiple
+   return values in order."
+  (let [returns (?. document :returns)]
+    (when (= :table (type returns))
+      (let [multiple? (= :table (type (. returns 1)))
+            return (if multiple?
+                       (. returns multival)
+                       (when (= multival 1) returns))]
+        (if (= :table (type return))
+            (search-document server return stack opts)
+            {:indeterminate true})))))
+
 (fn search-call-result [server file callee stack multival opts]
   "Search the return value of a function value, as `pcall` sees it."
   (let [definition (search-val server file callee [] {})
         def (?. definition :definition)]
-    (when (and def
-               (list? def)
-               (sym? (. def 1))
-               (or (sym? (. def 1) :fn)
-                   (sym? (. def 1) :lambda)
-                   (sym? (. def 1) :λ)
-                   (sym? (. def 1) :hashfn)))
-      (search-multival server file (. def (length def)) stack multival opts))))
+    (or (search-returns server definition stack multival opts)
+        (when (and def
+                   (list? def)
+                   (sym? (. def 1))
+                   (or (sym? (. def 1) :fn)
+                       (sym? (. def 1) :lambda)
+                       (sym? (. def 1) :λ)
+                       (sym? (. def 1) :hashfn)))
+          (search-multival server file (. def (length def)) stack multival opts)))))
 
 (λ search-list [server file call stack multival opts]
   (let [head (. call 1)]
@@ -300,10 +315,12 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
                            (sym? head :λ)
                            (sym? head :hashfn))))
               (search-multival server file (. definition (length definition)) stack multival opts)
-              result_ {:indeterminate true}
-              _ (case (docs.get-builtin server (tostring (. call 1)))
-                  ;; TODO support return types in metadata
-                  {:metadata metadata_} {:indeterminate true})))))))
+              result_
+              (or (search-returns server result_ stack multival opts)
+                  (case (docs.get-builtin server (tostring (. call 1)))
+                    document (or (search-returns server document stack multival opts)
+                                 {:indeterminate true})
+                    _ {:indeterminate true}))))))))
 
 (set search-multival
   (λ [server file ?ast stack multival opts]

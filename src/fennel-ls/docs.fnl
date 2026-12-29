@@ -13,6 +13,7 @@ Handles grabbing the documentation from sources other than fennel code;
                           :macros MACROS}
                  :compiler compiler-scope}}
   (require :fennel.compiler))
+(local reference-docs (require :fennel-ls.docs.generated.reference))
 
 (local docset-exts [".lua" ".fnl"])
 (local data-dir (path-join (or (os.getenv "XDG_DATA_HOME")
@@ -20,13 +21,28 @@ Handles grabbing the documentation from sources other than fennel code;
                   "fennel-ls/docsets/"))
 (local workspace-docset-dir-name ".fennel-ls/docsets/")
 
+(fn with-reference-docs [name metadata]
+  (let [override (. reference-docs name)]
+    (if override
+        (let [merged {}]
+          (each [key value (pairs (or metadata {}))]
+            (tset merged key value))
+          (each [key value (pairs override)]
+            (tset merged key value))
+          merged)
+        metadata)))
+
 (local specials
   (collect [name value (pairs SPECIALS)]
-    name {:binding name :metadata (. METADATA value)}))
+    name {:binding name :metadata (with-reference-docs name (. METADATA value))}))
 
 (local macros*
-  (collect [name value (pairs MACROS)]
-    name {:binding name :metadata (. METADATA value)}))
+  (let [docs (collect [name value (pairs MACROS)]
+               name {:binding name :metadata (with-reference-docs name (. METADATA value))})]
+    (when (. reference-docs :where)
+      (set docs.where {:binding "where"
+                       :metadata (with-reference-docs "where" {})}))
+    docs))
 
 (local lua-versions
        {:lua5.1 (require :fennel-ls.docs.generated.lua51)

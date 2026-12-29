@@ -95,6 +95,54 @@ a, b radiuses and color with its center at x, y.
 
 - `fnl/arglist` and `fnl/docstring` should follow the usual Fennel conventions.
 
+- `returns` is optional. See [Return values](#return-values).
+
+### Return values
+
+A binding can declare what a function returns with `:returns`. A single table
+describes the first return value; a sequential table describes multiple return
+values in order. Each return descriptor uses the same `:metadata` and `:fields`
+format as a binding:
+
+```fennel
+{:binding "make-image"
+ :metadata {:fls/itemKind "Function"
+            :fnl/arglist ["filename"]
+            :fnl/docstring "Loads an image."}
+ :returns {:metadata {:fls/itemKind "Module"
+                      :fls/type "Image"
+                      :fnl/docstring "An Image object."}
+           :fields {:getDimensions {:binding "Image:getDimensions"
+                                    :metadata {:fls/itemKind "Method"
+                                               :fnl/arglist ["self"]
+                                               :fnl/docstring "Returns width and height."}}}}}
+```
+
+When a local is assigned from a call, fennel-ls follows the return descriptor:
+hover on the local shows the returned metadata, dot/colon completion lists the
+returned `:fields`, and the fields themselves can declare their own `:returns`
+for chained calls.
+
+- `fls/type` is an optional short type label shown in hover instead of a
+  generated field table (for example `"string"`, `"number"`, or `"Image"`).
+  Function signatures from `fnl/arglist` still take precedence.
+
+- Multiple return values use a sequential `:returns` table:
+
+```fennel
+{:binding "split"
+ :metadata {:fls/itemKind "Function"
+            :fnl/arglist ["value"]
+            :fnl/docstring "Splits a value into two halves."}
+ :returns [{:metadata {:fls/type "string"
+                        :fnl/docstring "The first half."}}
+           {:metadata {:fls/type "string"
+                        :fnl/docstring "The second half."}}]}
+```
+
+Return information comes only from docset metadata; fennel-ls does not infer
+types or fields for arbitrary functions without a docset entry.
+
 Symbols can also have sub-symbols, represented as fields in the binding
 table. This is an example from the LÖVE library:
 
@@ -122,7 +170,9 @@ the top level table that contains all the bindings.
          :fields {:atan {:binding "math.atan"
                          :metadata {:fls/itemKind "Function"
                                     :fnl/arglist [a]
-                                    :fnl/docstring "Arc tangent"}}
+                                    :fnl/docstring "Arc tangent"}
+                         :returns {:metadata {:fls/type "number"
+                                              :fnl/docstring "The arc tangent of a."}}}
                   :phi {:binding "math.phi"
                         :metadata {:fls/itemKind "Constant"
                                    :fnl/docstring "It's golden!"}}}}}

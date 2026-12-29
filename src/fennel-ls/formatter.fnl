@@ -154,11 +154,11 @@ fntype is one of fn or λ or lambda"
                                 (render-arg arg))
                             " ")
               ")")
-          ?short
-          "{...}"
-          (let [t (collect [k v (navigate.iter-fields server definition)]
-                    k (unview (get-stub server (.. name "." k) v true)))]
-            (view t {:prefer-colon true}))))
+          (or metadata.fls/type
+              (when ?short "{...}")
+              (let [t (collect [k v (navigate.iter-fields server definition)]
+                        k (unview (get-stub server (.. name "." k) v true)))]
+                (view t {:prefer-colon true})))))
       (when definition.indeterminate
         "?")
       (view (or definition.binding definition.definition))))

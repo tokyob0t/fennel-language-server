@@ -46,6 +46,7 @@ docs: src/fennel-ls/docs/generated/lua51.fnl \
 	src/fennel-ls/docs/generated/lua53.fnl \
 	src/fennel-ls/docs/generated/lua54.fnl \
 	src/fennel-ls/docs/generated/lua55.fnl \
+	src/fennel-ls/docs/generated/reference.fnl \
 	src/fennel-ls/docs/generated/compiler-env.fnl
 
 src/fennel-ls/docs/generated/lua%.fnl: $(TOOLS)
@@ -53,7 +54,12 @@ src/fennel-ls/docs/generated/lua%.fnl: $(TOOLS)
 	mkdir -p src/fennel-ls/docs/generated/
 	$(FENNEL) $(FENNELFLAGS) tools/generate-lua-docs.fnl lua${*} > $@
 
-src/fennel-ls/docs/generated/compiler-env.fnl: $(TOOLS)
+src/fennel-ls/docs/generated/reference.fnl: docs/reference.md $(TOOLS)
+	mkdir -p build/
+	mkdir -p src/fennel-ls/docs/generated/
+	$(FENNEL) $(FENNELFLAGS) tools/generate-reference-docs.fnl > $@
+
+src/fennel-ls/docs/generated/compiler-env.fnl: src/fennel-ls/docs/generated/reference.fnl $(TOOLS)
 	mkdir -p build/
 	mkdir -p src/fennel-ls/docs/generated/
 	$(FENNEL) $(FENNELFLAGS) tools/generate-compiler-env-docs.fnl ${*} > $@

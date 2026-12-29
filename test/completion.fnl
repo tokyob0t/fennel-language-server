@@ -162,6 +162,13 @@
   (check "(doto f |)"
          [:do :let :fn :doto :-> :-?>> :?.]
          [])
+  (check "(case [1 2] (|))" [:where] [])
+  (check "(case [1 2] (whe|))" [:where] [])
+  (check "(match [1 2] (|))" [:where] [])
+  (check "(case-try (values 1) (|))" [:where] [])
+  (check "(catch (|))" [:where] [])
+  (check "(where|)" [] [:where])
+  (check "(case [1 2] (where |))" [] [:where])
   nil)
 
 
@@ -233,6 +240,20 @@
     (check (.. "(local big {" fields "})\n(big|)")
       ["big"]
       ["big.field1" "big.field200"]))
+  nil)
+
+(fn test-docset-returns []
+  (let [opts {:libraries {:external true}}]
+    (check "(local t (make-thing))\n(t:|)"
+           ["t:poke"]
+           ["t.label" "t"]
+           nil
+           opts)
+    (check "(local t (make-thing))\n(t.|)"
+           ["t.label" "t.poke"]
+           ["t" "type" "next"]
+           nil
+           opts))
   nil)
 
 (fn test-docs []
@@ -775,6 +796,7 @@
  : test-field
  : test-field-access
  : test-bare-symbol-completion
+ : test-docset-returns
  : test-docs
  : test-module
  : test-destructure
