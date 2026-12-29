@@ -24,6 +24,9 @@
   clickable and opens the module file
 * `workspace/didRenameFiles` invalidates the index and module caches when
   files are moved outside the editor
+* `require` resolves and completes Lua modules through a configurable
+  `package-path` (defaulting to Lua's `package.path`), with hierarchical
+  folder/file completions and file-preview documentation
 * Completing a module name offers an auto-import: `(local mod (require :mod))`
   is inserted at the top of the file (disable with `:auto-import false`)
 * Completing a macro name exported by a `macro-path` module inserts

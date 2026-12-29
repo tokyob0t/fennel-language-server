@@ -21,5 +21,18 @@
     (faith.= [] result))
   nil)
 
+(fn test-lua-module-link []
+  (let [{: client : uri} (create-client
+                           {:foo.lua "return {}\n"
+                            :main.fnl "(local foo (require :foo))\n(foo.bar)"}
+                           nil
+                           {:package-path "./?.lua"})
+        [{: result}] (client:document-link uri)]
+    (faith.= 1 (length result) (view result))
+    (faith.= (.. ROOT-URI "/foo.lua") (. result 1 :target))
+    (faith.= "Open module foo" (. result 1 :tooltip)))
+  nil)
+
 {: test-require-link
- : test-missing-module}
+ : test-missing-module
+ : test-lua-module-link}

@@ -79,6 +79,7 @@ Every time the client sends a message, it gets handled by a function in the corr
          :workspaceSymbolProvider {:workDoneProgress false}
          :workspace {:fileOperations {:didRename {:filters [{:pattern {:glob "**/*.fnl"}}
                                                            {:pattern {:glob "**/*.fnlm"}}
+                                                           {:pattern {:glob "**/*.lua"}}
                                                            {:pattern {:glob "**/.flsproject.json"}}]}}}}]
          ;; :workspace {:workspaceFolders nil
          ;;             :fileOperations {:didCreate nil
@@ -405,6 +406,7 @@ Every time the client sends a message, it gets handled by a function in the corr
              :registerOptions
              {:watchers [{:globPattern "**/*.fnl"}
                          {:globPattern "**/*.fnlm"}
+                         {:globPattern "**/*.lua"}
                          {:globPattern "**/.flsproject.json"}
                          {:globPattern "**/.fennel-ls/docsets/**"}]}}]})))))
 
@@ -417,6 +419,8 @@ Every time the client sends a message, it gets handled by a function in the corr
     (when (or (config.config-file? uri)
               (string.find uri ".fennel-ls/docsets/" 1 true))
       (set config-changed? true)))
+  (set server.module-list nil)
+  (set server.module-list-key nil)
   (when config-changed?
     (config.reload server)))
 

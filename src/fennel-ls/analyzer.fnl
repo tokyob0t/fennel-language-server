@@ -252,10 +252,12 @@ find the definition `10`, but if `opts.stop-early?` is set, it would find
         (let [mod (. call 2)]
           (when (and (= multival 1) (= :string (type mod)))
             (case (files.get-by-module server mod file.macro-file?)
-              newfile (do
-                        (compiler.compile server newfile)
-                        (let [newitem (. newfile.ast (length newfile.ast))]
-                          (search-val server newfile newitem stack opts)))
+              newfile (if (utils.endswith newfile.uri ".lua")
+                          {:indeterminate true}
+                          (do
+                            (compiler.compile server newfile)
+                            (let [newitem (. newfile.ast (length newfile.ast))]
+                              (search-val server newfile newitem stack opts))))
               _ {:indeterminate true})))
         "."
         (if (= multival 1)

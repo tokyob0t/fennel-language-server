@@ -41,7 +41,7 @@ we support completionItem/resolve."
 (local compiler (require :fennel-ls.compiler))
 (local docs (require :fennel-ls.docs))
 (local macro-imports (require :fennel-ls.macro-imports))
-(local {: uri->path} (require :fennel-ls.uri))
+(local {: path->uri : uri->path} (require :fennel-ls.uri))
 
 (local snippets
   {"fn" "fn ${1:name} [${2:args}] ${3:body}"
@@ -62,47 +62,83 @@ we support completionItem/resolve."
           (icollect [line (output:gmatch "[^\n]+")] line))
         [])))
 
-(λ compute-modules [server]
-  "Enumerate the modules reachable through `fennel-path`. Patterns without a
-   `?` placeholder cannot name a module and are skipped."
-  (let [root (if server.root-uri (uri->path server.root-uri) "")
-        modules []
-        seen {}]
-      (each [segment (server.configuration.fennel-path:gmatch "[^;]+")]
-        (let [question (segment:find "?" 1 true)]
-          (when question
-            (let [prefix (segment:sub 1 (- question 1))
-                  suffix (segment:sub (+ question 1))
-                  directory (if (= "" prefix)
-                                root
-                                (utils.path-join root prefix))
-                  base (or (suffix:match "([^/\\]+)$") "")
-                  name (if (= "" base) "*" (.. "*" base))]
-              (each [_ path (ipairs (files-under directory name))]
-                (let [relative (-?> path
-                                    (: :sub (+ 1 (length directory)))
-                                    (: :gsub "^[\\/]+" ""))
-                      module (and relative
-                                  (utils.endswith relative suffix)
-                                  (-> (relative:sub 1 (- (length relative) (length suffix)))
-                                      (: :gsub "[\\/]" ".")))]
-                  (when (and module
-                             (not= "" module)
-                             (not (module:find "^%."))
-                             (not (. seen module)))
-                    (set (. seen module) true)
-                    (table.insert modules module))))))))
-    modules))
+(fn module-language [uri]
+  (if (utils.endswith uri ".lua") :lua :fnl))
 
-(λ list-modules [server]
-  "Cached list of modules; invalidated on config reload and on save."
-  (let [key (.. (or server.root-uri "") "|" server.configuration.fennel-path)]
+(fn namespace-prefixes [module]
+  (let [parts (icollect [part (module:gmatch "[^.]+")] part)]
+    (fcollect [i 1 (- (length parts) 1)]
+      (table.concat parts "." 1 i))))
+
+(fn compute-module-entries [server]
+  "Enumerate the modules and namespaces reachable through `fennel-path` and
+   `package-path`. Patterns without a `?` placeholder cannot name a module and
+   are skipped."
+  (let [root (if server.root-uri (uri->path server.root-uri) "")
+        paths (.. (or server.configuration.fennel-path "") ";"
+                  (or server.configuration.package-path ""))
+        files []
+        seen {}
+        folder-paths {}
+        folders {}]
+    (each [segment (paths:gmatch "[^;]+")]
+      (let [question (segment:find "?" 1 true)]
+        (when question
+          (let [prefix (segment:sub 1 (- question 1))
+                suffix (segment:sub (+ question 1))
+                directory (if (= "" prefix)
+                              root
+                              (utils.path-join root prefix))
+                base (or (suffix:match "([^/\\]+)$") "")
+                name (if (= "" base) "*" (.. "*" base))]
+            (each [_ path (ipairs (files-under directory name))]
+              (let [relative (-?> path
+                                  (: :sub (+ 1 (length directory)))
+                                  (: :gsub "^[\\/]+" ""))
+                    module (and relative
+                                (utils.endswith relative suffix)
+                                (-> (relative:sub 1 (- (length relative) (length suffix)))
+                                    (: :gsub "[\\/]" ".")))]
+                (when (and module
+                           (not= "" module)
+                           (not (module:find "^%."))
+                           (not (. seen module)))
+                  (set (. seen module) true)
+                  (table.insert files
+                                {: module
+                                 :uri (path->uri path)
+                                 :kind :File
+                                 :language (module-language path)})
+                  (each [_ namespace (ipairs (namespace-prefixes module))]
+                    (set (. folders namespace) true)
+                    (when (not (. folder-paths namespace))
+                      (tset folder-paths namespace
+                            (utils.path-join directory (namespace:gsub "%." utils.path-sep))))))))))))
+    (let [entries (icollect [_ entry (ipairs files)] entry)]
+      (each [namespace _ (pairs folders)]
+        (when (not (. seen namespace))
+          (table.insert entries {:module namespace
+                                 :uri (path->uri (. folder-paths namespace))
+                                 :kind :Folder})))
+      (table.sort entries (fn [a b] (< a.module b.module)))
+      entries)))
+
+(λ list-module-entries [server]
+  "Cached modules and namespaces; invalidated on config reload and on save."
+  (let [key (.. (or server.root-uri "") "|" server.configuration.fennel-path "|"
+                (or server.configuration.package-path ""))]
     (if (and (= key server.module-list-key) server.module-list)
         server.module-list
-        (let [modules (compute-modules server)]
+        (let [entries (compute-module-entries server)]
           (set server.module-list-key key)
-          (set server.module-list modules)
-          modules))))
+          (set server.module-list entries)
+          entries))))
+
+(λ list-modules [server]
+  "Cached list of file-backed module names."
+  (icollect [_ entry (ipairs (list-module-entries server))]
+    (when (= :File entry.kind)
+      entry.module)))
 
 (λ module-definition [server module-name ?field]
   "Resolve a macro module's exported value, or one of its fields."
@@ -113,6 +149,61 @@ we support completionItem/resolve."
                                (. newfile.ast (length newfile.ast))
                                {}
                                (if ?field {:stack [?field]} {})))))
+
+(local preview-line-limit 20)
+(local preview-byte-limit 2000)
+
+(fn preview-lines [text limit]
+  (var start 1)
+  (var count 0)
+  (let [lines []]
+    (while (and (<= start (length text)) (< count limit))
+      (let [newline (text:find "\n" start true)
+            finish (or (and newline (- newline 1)) (length text))
+            line (text:sub start finish)]
+        (table.insert lines (pick-values 1 (line:gsub "\r$" "")))
+        (set count (+ count 1))
+        (if newline
+            (set start (+ newline 1))
+            (set start (+ (length text) 1)))))
+    (table.concat lines "\n")))
+
+(fn file-preview [server uri]
+  (case (files.get-by-uri server uri)
+    file (let [text file.text
+               limit (math.min (length text) preview-byte-limit)
+               body (preview-lines (text:sub 1 limit) preview-line-limit)]
+           (if (< limit (length text))
+               (.. body "\n...")
+               body))
+    _ nil))
+
+(fn module-documentation [server uri kind language]
+  (if (= :Folder kind)
+      {:kind "markdown" :value uri}
+      (let [language (or language (module-language uri))
+            block (.. "```" (if (= :lua language) "lua" "fennel") "\n"
+                      (or (file-preview server uri) "")
+                      "\n```")]
+        {:kind "markdown" :value (.. uri "\n\n---\n\n" block)})))
+
+(fn module-parent [module-prefix]
+  (var dot nil)
+  (for [i (length module-prefix) 1 -1]
+    (when (and (not dot) (= "." (module-prefix:sub i i)))
+      (set dot i)))
+  (if dot
+      (module-prefix:sub 1 (- dot 1))
+      ""))
+
+(fn module-direct-child? [base module-name]
+  (if (= "" base)
+      (and (not= "" module-name) (not (module-name:find "%.")))
+      (let [prefix (.. base ".")
+            prefix-length (length prefix)
+            rest (module-name:sub (+ prefix-length 1))]
+        (and (= prefix (module-name:sub 1 prefix-length)) (not= "" rest)
+             (not (rest:find "%."))))))
 
 (λ textDocument/completion [server _send {: position :textDocument {: uri}}]
   ;; get the file
@@ -554,17 +645,29 @@ we support completionItem/resolve."
             (let [first-char (file.text:sub start start)
                   prefix (if (= ":" first-char) ":"
                              (= "\"" first-char) "\"")]
-              {:prefix prefix
+              {: prefix
+               :module-prefix (file.text:sub (+ start 1) (- byte 1))
                :range {:start (utils.byte->position file.text start server.position-encoding)
                        :end position}})))))
 
-    (fn module-completions [{: prefix : range}]
-      (each [_ module (ipairs (list-modules server))]
-        (let [insert (.. prefix module)
-              item (format.completion-item-format server module {} range :Module)]
-          (set item.insertText insert)
-          (set item.textEdit {:newText insert :range range})
-          (table.insert results item))))
+    (fn module-completions [{: module-prefix : prefix : range}]
+      (let [base (module-parent module-prefix)]
+        (each [_ entry (ipairs (list-module-entries server))]
+          (when (module-direct-child? base entry.module)
+            (let [insert (.. prefix entry.module)
+                  item (format.completion-item-format server entry.module {} range
+                                                       entry.kind)]
+              (set item.insertText insert)
+              (set item.textEdit {:newText insert : range})
+              (set item.data {: uri
+                              : byte
+                              :module-uri entry.uri
+                              :module-kind entry.kind
+                              :language entry.language})
+              (when (not server.client-capable-of-good-completions?)
+                (set item.documentation
+                     (module-documentation server entry.uri entry.kind entry.language)))
+              (table.insert results item))))))
 
     (fn string-field-completions [{: object : range : prefix}]
       (case (analyzer.search server file object {} {})
@@ -603,9 +706,18 @@ we support completionItem/resolve."
       results)))
 
 (fn completionItem/resolve [server _send completion-item]
-  (let [{: uri : byte : module-name : field} completion-item.data
-        file (files.get-by-uri server uri)]
-    (if module-name
+  (let [{: uri
+         : byte
+         : module-name
+         : field
+         : module-uri
+         : module-kind
+         : language} completion-item.data
+        file (or (files.get-by-uri server uri) {})]
+    (if module-uri
+        (set completion-item.documentation
+             (module-documentation server module-uri module-kind language))
+        module-name
         ;; a macro key completed in an `import-macros` pattern: the import
         ;; doesn't exist yet, so resolve the field from the module itself
         (case (module-definition server module-name field)

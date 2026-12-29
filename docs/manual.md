@@ -117,6 +117,7 @@ defaults are available from the schema and in the [lint reference](lints.md).
 {
   "fennel-path": "./?.fnl;./?/init.fnl;src/?.fnl;src/?/init.fnl",
   "macro-path": "./?.fnlm;./?/init.fnlm;./?.fnl;./?/init-macros.fnl;./?/init.fnl;src/?.fnlm;src/?/init.fnlm;src/?.fnl;src/?/init-macros.fnl;src/?/init.fnl",
+  "package-path": "./?.lua;./?/init.lua",
   "lua-version": "lua54",
   "libraries": {},
   "plugins": [],
@@ -135,6 +136,14 @@ defaults are available from the schema and in the [lint reference](lints.md).
 
 - `fennel-path`: Semicolon-separated search path for Fennel modules.
 - `macro-path`: Semicolon-separated search path for Fennel macro modules.
+- `package-path`: Semicolon-separated search path for Lua modules. It follows
+  Lua's `package.path` conventions (`?` is replaced by the module name with
+  dots changed to directory separators, and `?/init.lua` supports packages
+  with an `init.lua`). By default fennel-ls uses the `package.path` of the Lua
+  interpreter running the server; the example above shows only the usual
+  relative patterns. `require` resolves both Fennel modules from `fennel-path`
+  and Lua modules from `package-path`, completing them hierarchically and
+  showing a file preview in completion documentation.
 - `extra-globals`: Space-separated list of allowed global identifiers that will
   be added to a set of predefined Lua globals.
 

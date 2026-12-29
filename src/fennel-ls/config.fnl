@@ -37,6 +37,7 @@ to server.configuration. Every other use case should be read-only."
                                       "src/?.fnlm" "src/?/init.fnlm"
                                       "src/?.fnl" "src/?/init-macros.fnl"
                                       "src/?/init.fnl"] ";"))
+   :package-path (option package.path)
    :lua-version (option "lua54" docs.validate-lua-version)
    :lints (collect [_ lint (ipairs lint.list)]
             lint.name (option (not lint.disabled)))

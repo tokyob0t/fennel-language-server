@@ -106,6 +106,14 @@
   (faith.= 5 (. (config.make-configuration {:search-step-limit 5} (fn [_] nil)) :search-step-limit))
   nil)
 
+(fn test-package-path-setting []
+  (let [defaults (config.make-configuration {} (fn [_] nil))]
+    (faith.= package.path defaults.package-path))
+  (let [configured (config.make-configuration {:package-path "./?.lua;./?/init.lua"}
+                                                (fn [_] nil))]
+    (faith.= "./?.lua;./?/init.lua" configured.package-path))
+  nil)
+
 (fn test-json-config []
   ;; $schema is accepted and ignored
   (let [schema "https://raw.githubusercontent.com/tokyob0t/fennel-language-server/main/docs/flsproject.schema.json"
@@ -183,6 +191,7 @@
  : test-editing-settings
  : test-infinite-macro
  : test-search-step-limit-setting
+ : test-package-path-setting
  : test-json-config
  : test-explicit-config-path
  : test-legacy-config-warning}
