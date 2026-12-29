@@ -243,6 +243,27 @@ we support completionItem/resolve."
               (set item.textEdit.newText snippet)))
           (table.insert results item))))
 
+    (fn list-index [items value]
+      (accumulate [found nil i item (ipairs items) &until found]
+        (when (rawequal item value) i)))
+
+    (fn pattern-position? [form node]
+      (and (fennel.list? form) (fennel.sym? (. form 1))
+           (case (list-index form node)
+             index (let [head (tostring (. form 1))]
+                     (case head
+                       (where (or :case :match :case-try :match-try))
+                       (and (>= index 3) (= 1 (% index 2)))
+                       :catch (and (>= index 2) (= 0 (% index 2)))
+                       _ false)))))
+
+    (fn where-completion? []
+      (let [direct-parent (. parents 1)
+            outer-parent (. parents 2)]
+        (and (fennel.list? direct-parent)
+             (rawequal (. direct-parent 1) symbol)
+             (pattern-position? outer-parent direct-parent))))
+
     (fn method-field? [definition ?string-method]
       (or (= :self (tostring (?. definition :metadata :fnl/arglist 1)))
           ?string-method
@@ -505,6 +526,9 @@ we support completionItem/resolve."
                    (io.stderr:write "BAD!!!! undocumented special: " (tostring special) "\n")
                    {:label special}))))
         (set scope scope.parent))
+      (when (where-completion?)
+        (case (docs.get-builtin server :where)
+          document (add-completion! "where" document :Keyword)))
       (auto-import-completions)
       (auto-import-macros))
 

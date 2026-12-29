@@ -33,9 +33,13 @@
   nil)
 
 (fn test-builtins []
-  (check "(d|o nil)" "```fennel\n(do ...)\n```\n---\nEvaluate multiple forms; return last value.")
-  (check "(|doto nil (print))" "```fennel\n(doto val ...)\n```\n---\nEvaluate val and splice it into the first argument of subsequent forms.\n---\nMacro expands to:\n```fennel\n(do (print nil) nil)\n```")
-  (check "(le|t [x 10] 10)" "```fennel\n(let [name1 val1 ... nameN valN] ...)\n```\n---\nIntroduces a new scope in which a given set of local bindings are used.")
+  (check "(d|o nil)" "```fennel\n(do ...)\n```\n---\nA special form that evaluates forms in order and returns the last value, useful for grouping multiple side effects in a single-value position.\n\n```fennel\n(do\n  (print :starting)\n  (+ 1 2))\n```")
+  (check "(|doto nil (print))" "```fennel\n(doto val ...)\n```\n---\nA macro that threads the same initial value through every form for side effects, then returns the original value.\n\n```fennel\n(doto (io.open :out.txt :w)\n  (: :write \"hello\")\n  (: :close))\n```\n---\nMacro expands to:\n```fennel\n(do (print nil) nil)\n```")
+  (check "(le|t [x 10] 10)" "```fennel\n(let [name1 val1 ... nameN valN] ...)\n```\n---\nIntroduces immutable locals in a new scope and evaluates its body; the last form is returned. Supports sequential and key/value destructuring, `&` rest destructuring, `&as` capture of the original table, and parenthesized multiple-value binding.\n\n```fennel\n(let [[a b & rest] [1 2 3 4]\n      {:x x} {:x 10}\n      {: y } {:y 20}]\n  (+ a b x y (length rest)))\n```")
+  (check "(case [1 2] (whe|re [a b] (= a 1)) :yes)" "```fennel\n(where pattern guards*)\n```\n---\nInside `case` or `match`, wrap a pattern in `(where pattern condition...)` to require all conditions to be truthy. Guards can also use `(where (or pattern...) condition...)` when the patterns bind the same names.\n\n```fennel\n(case [2 4]\n  (where [a b] (= 0 (% (+ a b) 2))) :even\n  _ :odd) ; => :even\n```")
+  (check "(faccumulate|)"
+         #(and ($:find "```fennel\n(faccumulate [sum 0 i 1 5]" 1 true)
+               (not ($:find "```fnl" 1 true))))
   nil)
 
 (fn test-globals []
@@ -292,6 +296,32 @@ except that it sets a new message handler `msgh`.")
          "```fennel\n{:y 2}\n```")
   nil)
 
+(fn test-docset-returns []
+  (let [opts {:libraries {:external true}}]
+    ;; the returned document becomes the hover value of the assigned local
+    (check "(local t (make-thing))\n|t"
+           #($:find "A thing with methods." 1 true)
+           opts)
+    (check "(local t (make-thing))\nt.labe|l"
+           "```fennel\n{}\n```\n---\nThe label."
+           opts)
+    ;; fields of the returned document resolve, including their own returns
+    (check "(local t (make-thing))\n(local x (t:poke))\n|x"
+           "```fennel\nstring\n```\n---\nThe poke result."
+           opts)
+    ;; multiple returns map to their positions
+    (check "(local (a b) (split \"x\"))\n|a"
+           "```fennel\nstring\n```\n---\nThe first half."
+           opts)
+    (check "(local (a b) (split \"x\"))\nb|"
+           "```fennel\nstring\n```\n---\nThe second half."
+           opts)
+    ;; pcall success values use the same docset return metadata
+    (check "(local (ok v) (pcall make-thing))\nv|"
+           #($:find "A thing with methods." 1 true)
+           opts))
+  nil)
+
 (fn test-call-returns []
   (check "(fn f [] {:a 1})\n(local x (f))\nx|" "```fennel\n{:a 1}\n```")
   (check "(fn f [] (if true {:a 1} nil))\n(local x (f))\nx|"
@@ -327,6 +357,7 @@ except that it sets a new message handler `msgh`.")
  : test-mutation
  : test-search-step-limit
  : test-table-values
+ : test-docset-returns
  : test-call-returns
  : test-pcall
  : test-metatable-index}

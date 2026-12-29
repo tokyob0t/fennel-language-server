@@ -1,6 +1,9 @@
 # Changelog
 
 ### Features
+* Docset bindings can declare return values and their fields with `:returns`,
+  so locals assigned from docset calls get hover documentation, field
+  completion, and chained return metadata; docset examples document the format
 * Project configuration is JSON-only in `.flsproject.json`, with a generated
   JSON Schema published at `docs/flsproject.schema.json` (use `$schema` for
   editor validation and completion), a local example, and precise JSON

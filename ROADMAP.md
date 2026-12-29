@@ -76,7 +76,7 @@ diagnostics, `--fix`, `--config`, plugin lints, 24 lints, docsets,
 Completed: **F1.1**, **F1.2**, **F1.3**, **F1.4**, **F1.6**, **F1.7**, **F1.8**,
 **F2.1**, **F2.2**, **F2.3**, **F2.4**, **F2.5**, **F2.7**, **F2.8**, **F3.6**,
 **F3.10**, **F4.1**, **F4.2**, **F4.3**, **F4.4**, **F4.5**, **F4.6**, **F4.7**,
-**F4.9**, **F4.10**, **F5.1**, **F5.5**.
+**F4.8**, **F4.9**, **F4.10**, **F5.1**, **F5.5**.
 
 Partial: **F1.5** — `documentColor` covers the LÖVE color setters only.
 **F5.2** — `.flsproject.json` is discovered with a generated JSON Schema; XDG
@@ -204,9 +204,17 @@ finished.
 | F4.5 | `feat(completion): snippets and λ` | [#38](https://todo.sr.ht/~xerool/fennel-ls/38) — expand `λ`/`fn` skeletons with placeholders | S | — |
 | F4.6 | `feat(hover): table values, not AST` | Show `{:a 1 :b 2}` instead of the raw node, with a one-line summary | M | — |
 | F4.7 | `feat(hover): pcall return values` | [#79](https://todo.sr.ht/~xerool/fennel-ls/79) — hover `(pcall f)` shows `ok, ...` | S | F2.3 |
-| F4.8 | `feat(docsets): return value docs` | [#76](https://todo.sr.ht/~xerool/fennel-ls/76) — types flow into hover and completion | M | — |
+| F4.8 | `feat(docsets): return value docs` | [#76](https://todo.sr.ht/~xerool/fennel-ls/76) — return-value metadata from docsets flows into hover, completion, and assigned local bindings | M | — |
 | F4.9 | `feat(completion): auto-import modules` | Completing a module name inserts `(local mod (require :mod))` at the top of the file | M | — |
 | F4.10 | `feat(completion): auto-import macros` | Completing a macro name inserts `(import-macros {: macro} :mod)` at the top or merges it into an existing map; exports are cached and refreshed on change | M | — |
+
+**Design notes**
+
+*F4.8* — extend docset bindings with optional return-value metadata and carry
+it through `analyzer.search` so it appears in hover/completion and in the
+inferred value of locals assigned from the call. Keep this scoped to
+docset-provided returns; full type inference/annotations remains a non-goal
+until a design exists.
 
 ---
 

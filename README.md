@@ -38,6 +38,9 @@ from upstream. It provides intelligent editing features for Fennel files.
   `workspace/didRenameFiles` keep the index fresh.
 - **Project-local docsets** — docsets in `.fennel-ls/docsets/` are discovered
   and enabled automatically (`.lua` or `.fnl`), with no home-directory setup.
+- **Docset return values** — docset bindings can describe returned values and
+  their fields with `:returns`, so locals assigned from docset calls get hover
+  docs, field completion, and chained return metadata.
 - **Documentation** — the generated lint reference (`docs/lints.md`) is
   committed and checked in CI, so links resolve when browsing the repository.
 - **Releases** — tagging a release runs the tests, builds the project, and
