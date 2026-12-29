@@ -88,7 +88,7 @@ old non-dot `flsproject.json` name is also not loaded. To migrate, convert the
 Fennel table to a JSON object and rename the file to `.flsproject.json`, for
 example:
 
-```fnl
+```fennel
 ;; .flsproject.fnl
 {:lua-version "lua5.4"
  :lints {:unused-definition false}
