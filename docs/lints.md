@@ -14,7 +14,7 @@ remove the binding, or add an `_` to the variable name.
 
 
 ## Example
-```fnl
+```fennel
 
 (var value 100)
 
@@ -24,7 +24,7 @@ remove the binding, or add an `_` to the variable name.
 
 Instead, use the value, remove it, or add `_` to the variable name.
 
-```fnl
+```fennel
 
 (var value 100)
 
@@ -50,7 +50,7 @@ Only use a trailing underscore when it's required to prevent code from
 
 changing meaning.
 
-```fnl
+```fennel
 
 ;; Original. Works, but `b` is flagged by the lint
 
@@ -105,7 +105,7 @@ of the module.
 This is probably a typo, or a missing function in the module.
 
 ## Example
-```fnl
+```fennel
 
 ;;; in `a.fnl`
 
@@ -122,7 +122,7 @@ This is probably a typo, or a missing function in the module.
 
 Instead, use:
 
-```fnl
+```fennel
 
 ;;; in `b.fnl`
 
@@ -159,7 +159,7 @@ harder to understand.
 
 
 ## Example
-```fnl
+```fennel
 
 (: alien :shoot-laser {:x 10 :y 20})
 
@@ -168,7 +168,7 @@ harder to understand.
 
 Instead, use:
 
-```fnl
+```fennel
 
 (alien:shoot-laser {:x 10 :y 20})
 
@@ -186,7 +186,7 @@ alternative exists.
 
 
 ## Example
-```fnl
+```fennel
 
 (tset alien :health 1337)
 
@@ -195,7 +195,7 @@ alternative exists.
 
 Instead, use:
 
-```fnl
+```fennel
 
 (set alien.health 1337)
 
@@ -210,7 +210,7 @@ Warns about unnecessary `do` or `values` forms that only contain a single expres
 Extra forms that don't do anything add syntactic noise.
 
 ## Example
-```fnl
+```fennel
 
 (do (print "hello"))
 
@@ -222,7 +222,7 @@ Extra forms that don't do anything add syntactic noise.
 
 Instead, use:
 
-```fnl
+```fennel
 
 (print "hello")
 
@@ -240,7 +240,7 @@ Warns about `do` with no body.
 Using `do` with no body has no effect.
 
 ## Example
-```fnl
+```fennel
 
 (do)
 
@@ -249,7 +249,7 @@ Using `do` with no body has no effect.
 
 Instead, use:
 
-```fnl
+```fennel
 
 ;; nothing
 
@@ -264,7 +264,7 @@ Identifies redundant `do` blocks within implicit do forms like `fn`, `let`, etc.
 Redundant `do` blocks add unnecessary nesting and make code harder to read.
 
 ## Example
-```fnl
+```fennel
 
 (fn [] (do
 
@@ -277,7 +277,7 @@ Redundant `do` blocks add unnecessary nesting and make code harder to read.
 
 Instead, use:
 
-```fnl
+```fennel
 
 (fn []
 
@@ -302,7 +302,7 @@ but they don't actually accept a variable number of arguments at runtime.
 
 
 ## Example
-```fnl
+```fennel
 
 (+ 1 (unpack [2 3 4]))  ; Only adds 1 and 2
 
@@ -313,7 +313,7 @@ but they don't actually accept a variable number of arguments at runtime.
 
 Instead, use:
 
-```fnl
+```fennel
 
 ;; For concatenation:
 
@@ -340,7 +340,7 @@ for clarity.
 
 
 ## Example
-```fnl
+```fennel
 
 (var x 10)
 
@@ -351,7 +351,7 @@ for clarity.
 
 Instead, use:
 
-```fnl
+```fennel
 
 (let [x 10]
 
@@ -374,7 +374,7 @@ directly.
 
 
 ## Example
-```fnl
+```fennel
 
 (+)  ; Returns 0
 
@@ -387,7 +387,7 @@ directly.
 
 Instead, use:
 
-```fnl
+```fennel
 
 0
 
@@ -414,7 +414,7 @@ tests if the arguments are in sorted order.
 
 
 ## Example
-```fnl
+```fennel
 
 (> a b)
 
@@ -425,7 +425,7 @@ tests if the arguments are in sorted order.
 
 Instead, use:
 
-```fnl
+```fennel
 
 (< b a)
 
@@ -447,7 +447,7 @@ The `match` macro's meaning depends on the local variables in scope. When a
 
 
 ## Example
-```fnl
+```fennel
 
 (match value
 
@@ -462,7 +462,7 @@ The `match` macro's meaning depends on the local variables in scope. When a
 
 Instead, use:
 
-```fnl
+```fennel
 
 (case value
 
@@ -495,7 +495,7 @@ multivals instead of discarding them.
 
 
 ## Example
-```fnl
+```fennel
 
 (print (values 1 2 3) 4)  ; confusingly prints "1   4"
 
@@ -504,7 +504,7 @@ multivals instead of discarding them.
 
 Instead, use:
 
-```fnl
+```fennel
 
 ;; Try putting the multival at the end:
 
@@ -555,7 +555,7 @@ will cause everything but the first to be ignored.
 
 
 ## Example
-```fnl
+```fennel
 
 (fn extract-values [...]
 
@@ -575,7 +575,7 @@ Warns about `(let [] ...)` that should be `(do ...)`.
 Using `let` with no bindings is unnecessarily verbose when `do` serves the same purpose more clearly.
 
 ## Example
-```fnl
+```fennel
 
 (let []
 
@@ -588,7 +588,7 @@ Using `let` with no bindings is unnecessarily verbose when `do` serves the same 
 
 Instead, use:
 
-```fnl
+```fennel
 
 (do
 
@@ -610,7 +610,7 @@ can cause unexpected behavior. This lint helps catch these issues early.
 
 
 ## Example
-```fnl
+```fennel
 
 (string.sub "hello")  ; missing required arguments
 
@@ -619,7 +619,7 @@ can cause unexpected behavior. This lint helps catch these issues early.
 
 Instead, use:
 
-```fnl
+```fennel
 
 (string.sub "hello" 1)  ; provide all required arguments
 
@@ -651,7 +651,7 @@ or unexpected behavior. This lint helps catch these issues early.
 
 
 ## Example
-```fnl
+```fennel
 
 (string.sub "hello" 1 2 3) ; too many arguments
 
@@ -671,7 +671,7 @@ or unexpected behavior. This lint helps catch these issues early.
 
 Instead, use:
 
-```fnl
+```fennel
 
 (string.sub "hello" 1 2) ; remove extra arguments
 
@@ -700,7 +700,7 @@ overwrite the earlier one, which can lead to bugs.
 
 
 ## Example
-```fnl
+```fennel
 
 {:name "Alice"
 
@@ -713,7 +713,7 @@ overwrite the earlier one, which can lead to bugs.
 
 Instead, use:
 
-```fnl
+```fennel
 
 {:name "Bob"
 
@@ -730,7 +730,7 @@ Checks for accidentally treating tables as zero-indexed.
 For new Fennel learners, this is a common mistake.
 
 ## Example
-```fnl
+```fennel
 
 (print (. inputs 0))
 
@@ -745,14 +745,14 @@ Detects usage of legacy (paren) multival destructuring.
 It's more consistent to use table destructuring.
 
 ## Example
-```fnl
+```fennel
 (let [input "whatever"
       (v1 v2) (input:match "([aeiou]).*([aeiou])")]
   (print :vowels v1 v2))
 ```
 
 Instead, use:
-```fnl
+```fennel
 (let [input "whatever"
       [v1 v2] [(input:match "([aeiou]).*([aeiou])")]]
   (print :vowels v1 v2))
@@ -766,7 +766,7 @@ Detects usage of legacy (paren) multival destructuring in pattern match.
 It's more consistent to use table destructuring.
 
 ## Example
-```fnl
+```fennel
 (case (input:match "([aeiou]).*([aeiou])")
   (v1 v2) (print "Two vowels:" v1 v2)
   _ (print "Less than two"))
@@ -817,7 +817,7 @@ Identifies forms that could be written in a flatter way, like `(and foo (and bar
 Collapsing nested forms reduces unnecessary nesting and makes code more readable and idiomatic.
 
 ## Example
-```fnl
+```fennel
 
 (and foo bar (and baz buzz) xyz)
 
@@ -830,7 +830,7 @@ Collapsing nested forms reduces unnecessary nesting and makes code more readable
 
 Instead, use:
 
-```fnl
+```fennel
 
 ;; Flattened forms:
 
@@ -851,7 +851,7 @@ Marks special forms and functions that Fennel or Lua have deprecated.
 Deprecated forms are kept for compatibility and may be removed. The newer equivalent is clearer and works across Lua versions.
 
 ## Example
-```fnl
+```fennel
 
 (var x 1)
 
@@ -862,7 +862,7 @@ Deprecated forms are kept for compatibility and may be removed. The newer equiva
 
 Instead, use:
 
-```fnl
+```fennel
 
 (var x 1)
 

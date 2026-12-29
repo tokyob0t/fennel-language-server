@@ -70,12 +70,12 @@ You can read more about how to add lints in docs/linting.md"
    "Unused definitions can lead to bugs and make code harder to understand. Either
     remove the binding, or add an `_` to the variable name."
    :example
-   "```fnl
+   "```fennel
     (var value 100)
     (set value 10)
     ```
     Instead, use the value, remove it, or add `_` to the variable name.
-    ```fnl
+    ```fennel
     (var value 100)
     (set value 10)
     ;; use the value
@@ -88,7 +88,7 @@ You can read more about how to add lints in docs/linting.md"
     to disable only the lint, without changing the pattern's meaning.
     Only use a trailing underscore when it's required to prevent code from
     changing meaning.
-    ```fnl
+    ```fennel
     ;; Original. Works, but `b` is flagged by the lint
     (match [10 nil]
       [a b] (print a \"unintended\")
@@ -165,7 +165,7 @@ You can read more about how to add lints in docs/linting.md"
    :why-care?
    "This is probably a typo, or a missing function in the module."
    :example
-   "```fnl
+   "```fennel
     ;;; in `a.fnl`
     {: print}
 
@@ -174,7 +174,7 @@ You can read more about how to add lints in docs/linting.md"
     (a.printtt 100)
     ```
     Instead, use:
-    ```fnl
+    ```fennel
     ;;; in `b.fnl`
     (local a (require :a))
     (a.print 100) ; typo fixed
@@ -207,12 +207,12 @@ You can read more about how to add lints in docs/linting.md"
    "Using the method call syntax unnecessarily adds complexity and can make code
     harder to understand."
    :example
-   "```fnl
+   "```fennel
     (: alien :shoot-laser {:x 10 :y 20})
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     (alien:shoot-laser {:x 10 :y 20})
     ```"
    :since "0.1.0"
@@ -234,12 +234,12 @@ You can read more about how to add lints in docs/linting.md"
    "Using `tset` makes the code more verbose and harder to read when a simpler
     alternative exists."
    :example
-   "```fnl
+   "```fennel
     (tset alien :health 1337)
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     (set alien.health 1337)
     ```"
    :since "0.2.0"
@@ -267,14 +267,14 @@ You can read more about how to add lints in docs/linting.md"
    :why-care?
    "Extra forms that don't do anything add syntactic noise."
    :example
-   "```fnl
+   "```fennel
     (do (print \"hello\"))
 
     (values (+ 1 2))
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     (print \"hello\")
 
     (+ 1 2)
@@ -297,12 +297,12 @@ You can read more about how to add lints in docs/linting.md"
    :why-care?
    "Using `do` with no body has no effect."
    :example
-   "```fnl
+   "```fennel
     (do)
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     ;; nothing
     ```"
    :since "0.2.2"
@@ -324,14 +324,14 @@ You can read more about how to add lints in docs/linting.md"
    :why-care?
    "Redundant `do` blocks add unnecessary nesting and make code harder to read."
    :example
-   "```fnl
+   "```fennel
     (fn [] (do
       (print \"first\")
       (print \"second\")))
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     (fn []
       (print \"first\")
       (print \"second\"))
@@ -360,13 +360,13 @@ You can read more about how to add lints in docs/linting.md"
    "Fennel operators like `+`, `*`, etc. look like they should work with `unpack`,
     but they don't actually accept a variable number of arguments at runtime."
    :example
-   "```fnl
+   "```fennel
     (+ 1 (unpack [2 3 4]))  ; Only adds 1 and 2
     (.. (unpack [\"a\" \"b\" \"c\"]))  ; Only concatenates \"a\"
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     ;; For concatenation:
     (table.concat [\"a\" \"b\" \"c\"])
 
@@ -408,13 +408,13 @@ You can read more about how to add lints in docs/linting.md"
    "If a `var` is never modified, it should be declared with `local` or `let` instead
     for clarity."
    :example
-   "```fnl
+   "```fennel
     (var x 10)
     (print x)
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     (let [x 10]
       (print x))
     ```"
@@ -436,14 +436,14 @@ You can read more about how to add lints in docs/linting.md"
    "Calling operators with no arguments is less clear than using the identity value
     directly."
    :example
-   "```fnl
+   "```fennel
     (+)  ; Returns 0
     (*)  ; Returns 1
     (..)  ; Returns \"\"
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     0
     1
     \"\"
@@ -473,13 +473,13 @@ You can read more about how to add lints in docs/linting.md"
     especially in languages with lisp syntax. You can think of `<` as a function that
     tests if the arguments are in sorted order."
    :example
-   "```fnl
+   "```fennel
     (> a b)
     (>= x y z)
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     (< b a)
     (<= z y x)
     ```"
@@ -513,7 +513,7 @@ You can read more about how to add lints in docs/linting.md"
     `match` call doesn't use the local variables, it can be replaced with the
     `case` form."
    :example
-   "```fnl
+   "```fennel
     (match value
       10 \"ten\"
       20 \"twenty\"
@@ -521,7 +521,7 @@ You can read more about how to add lints in docs/linting.md"
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     (case value
       10 \"ten\"
       20 \"twenty\"
@@ -551,12 +551,12 @@ You can read more about how to add lints in docs/linting.md"
     `values` or `unpack` seems to imply that the code is interested in handling
     multivals instead of discarding them."
    :example
-   "```fnl
+   "```fennel
     (print (values 1 2 3) 4)  ; confusingly prints \"1   4\"
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     ;; Try putting the multival at the end:
     (print 4 (values 1 2 3))
 
@@ -601,7 +601,7 @@ You can read more about how to add lints in docs/linting.md"
                be known at compile-time. Passing `...` or `values` to an operator
                will cause everything but the first to be ignored."
    :example
-   "```fnl
+   "```fennel
     (fn extract-values [...]
       (print (. mytbl ...)))
     ```
@@ -622,14 +622,14 @@ You can read more about how to add lints in docs/linting.md"
    :why-care?
    "Using `let` with no bindings is unnecessarily verbose when `do` serves the same purpose more clearly."
    :example
-   "```fnl
+   "```fennel
     (let []
       (print \"hello\")
       (print \"world\"))
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     (do
       (print \"hello\")
       (print \"world\"))
@@ -662,12 +662,12 @@ You can read more about how to add lints in docs/linting.md"
    "Calling functions without all the arguments fills in the extra arguments with `nil` which
     can cause unexpected behavior. This lint helps catch these issues early."
    :example
-   "```fnl
+   "```fennel
     (string.sub \"hello\")  ; missing required arguments
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     (string.sub \"hello\" 1)  ; provide all required arguments
     ```"
    :limitations
@@ -722,7 +722,7 @@ You can read more about how to add lints in docs/linting.md"
    "Calling functions with the wrong number of arguments can lead to runtime errors
     or unexpected behavior. This lint helps catch these issues early."
    :example
-   "```fnl
+   "```fennel
     (string.sub \"hello\" 1 2 3) ; too many arguments
 
     (assert (< x y)
@@ -733,7 +733,7 @@ You can read more about how to add lints in docs/linting.md"
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     (string.sub \"hello\" 1 2) ; remove extra arguments
 
     (assert (< x y)
@@ -788,14 +788,14 @@ You can read more about how to add lints in docs/linting.md"
    "Duplicate keys in a table are usually a mistake and the later value will
     overwrite the earlier one, which can lead to bugs."
    :example
-   "```fnl
+   "```fennel
     {:name \"Alice\"
      :age 25
      :name \"Bob\"}  ; \"Alice\" gets overwritten by \"Bob\"
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     {:name \"Bob\"
      :age 25}
     ```"
@@ -825,7 +825,7 @@ You can read more about how to add lints in docs/linting.md"
   {:what-it-does "Checks for accidentally treating tables as zero-indexed."
    :why-care? "For new Fennel learners, this is a common mistake."
    :example
-   "```fnl
+   "```fennel
     (print (. inputs 0))
     ```"
    :since "0.2.2"
@@ -840,14 +840,14 @@ You can read more about how to add lints in docs/linting.md"
   {:what-it-does "Detects usage of legacy (paren) multival destructuring."
    :why-care? "It's more consistent to use table destructuring."
    :type :other
-   :example "```fnl
+   :example "```fennel
 (let [input \"whatever\"
       (v1 v2) (input:match \"([aeiou]).*([aeiou])\")]
   (print :vowels v1 v2))
 ```
 
 Instead, use:
-```fnl
+```fennel
 (let [input \"whatever\"
       [v1 v2] [(input:match \"([aeiou]).*([aeiou])\")]]
   (print :vowels v1 v2))
@@ -879,7 +879,7 @@ Instead, use:
    :type :macro-call
    :since "0.2.2"
    :disabled true
-   :example "```fnl
+   :example "```fennel
 (case (input:match \"([aeiou]).*([aeiou])\")
   (v1 v2) (print \"Two vowels:\" v1 v2)
   _ (print \"Less than two\"))
@@ -930,14 +930,14 @@ Instead, use:
    :why-care?
    "Collapsing nested forms reduces unnecessary nesting and makes code more readable and idiomatic."
    :example
-   "```fnl
+   "```fennel
     (and foo bar (and baz buzz) xyz)
     (+ a (+ b c) d)
     (or x (or y z))
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     ;; Flattened forms:
     (and foo bar baz buzz xyz)
     (+ a b c d)
@@ -978,13 +978,13 @@ Instead, use:
    :why-care?
    "Deprecated forms are kept for compatibility and may be removed. The newer equivalent is clearer and works across Lua versions."
    :example
-   "```fnl
+   "```fennel
     (var x 1)
     (set-forcibly! x 10)
     ```
 
     Instead, use:
-    ```fnl
+    ```fennel
     (var x 1)
     (set x 10)
     ```"

@@ -64,7 +64,7 @@ The top level Lua table in the docset should contain symbol names as keys and
 *bindings* as values. These examples use Fennel syntax, so they should
 be compiled to Lua before installation or distribution.
 
-```fnl
+```fennel
 {:symbol-a {
     ;; binding table
   }
@@ -76,7 +76,7 @@ be compiled to Lua before installation or distribution.
 Each binding is table that describes that symbol. This is an example from the
 Tic-80 library:
 
-```fnl
+```fennel
 {:binding "elli"
  :metadata {:fls/itemKind "Function"
             :fnl/arglist ["x" "y" "a" "b" "color"]
@@ -98,7 +98,7 @@ a, b radiuses and color with its center at x, y.
 Symbols can also have sub-symbols, represented as fields in the binding
 table. This is an example from the LÖVE library:
 
-```fnl
+```fennel
 {:love {:binding "love"
         :metadata {:fls/itemKind "Module"
                    :fnl/docstring "Modules can have documentation too"}
@@ -114,7 +114,7 @@ you can set some configuration options, [...]"}
 Here is a simplified complete example to show all the pieces together, mainly
 the top level table that contains all the bindings.
 
-```fnl
+```fennel
 {
  {:math {:binding "math"
          :metadata {:fls/itemKind "Module"

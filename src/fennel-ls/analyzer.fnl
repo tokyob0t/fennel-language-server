@@ -4,7 +4,7 @@ It searches through a file to find information about symbols that appear
 in the file.
 
 Imagine you have the following code.
-```fnl
+```fennel
 (local x 10)
 (local y x)
 (local z y)

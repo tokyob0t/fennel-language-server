@@ -12,7 +12,7 @@ formatting user code. Fennel-ls doesn't support user-code formatting as of now."
 (local navigate (require :fennel-ls.navigate))
 
 (λ code-block [str]
-  (.. "```fnl\n" str "\n```"))
+  (.. "```fennel\n" str "\n```"))
 
 (local unview-mt {:__fennelview #$.value})
 (fn unview [value]

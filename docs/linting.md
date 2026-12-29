@@ -60,7 +60,7 @@ There are three call types: `function-call`, `special-call`, and `macro-call`.
   if the call was invoking a macro.
 
 For example, if I had the code
-```fnl
+```fennel
 (let [(x y) (values 1 2)]
   (print (+ 1 x y)))
 ```
@@ -73,7 +73,7 @@ with `(values 1 2)`, and with `(+ 1 x y)`.
 References are any time a symbol is referring to a local or global variable.
 * `symbol` is the symbol that's referring to something.
 For example, in the code
-```fnl
+```fennel
 (let [x 10]
   (print x))
 ```
@@ -101,12 +101,12 @@ lint would be called for `print` and for `x`.
 Don't write these. :)
 
 For example, if I write the code `(var x 1000)`, the definition will be:
-```fnl
+```fennel
 {:definition 1000 :binding `x :var? true}
 ```
 If I write the code `(let [(x {:foo {:bar y}}) (my-expression)] x.myfield)`,
 the definitions will be:
-```fnl
+```fennel
 ;; for x
 {:definition `(my-expression)
  :binding `x

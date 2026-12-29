@@ -37,6 +37,9 @@
   enabled automatically (`.lua` or `.fnl`)
 
 ### Changes
+* Fennel code blocks in hover results, lint documentation, and docs now use the
+  `fennel` Markdown language identifier instead of `fnl`, so editors highlight
+  them correctly
 * Legacy `.flsproject.fnl` and `flsproject.fnl` configurations are no longer
   loaded; when no `.flsproject.json` exists, startup warns the user to migrate
   (the old non-dot `flsproject.json` is also ignored). `--config` now expects
